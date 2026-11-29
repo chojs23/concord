@@ -1081,6 +1081,60 @@ fn application_command_interaction_body_omits_data_guild_id_for_global_command()
 }
 
 #[test]
+fn application_command_interaction_body_omits_guild_id_in_dm() {
+    let interaction = ApplicationCommandInteraction {
+        guild_id: None,
+        channel_id: Id::new(2),
+        nonce: "interaction-nonce".to_owned(),
+        command: ApplicationCommandInfo {
+            application_id: Id::<ApplicationMarker>::new(200),
+            version: "1".to_owned(),
+            application_name: Some("Nikotina".to_owned()),
+            description: "interact".to_owned(),
+            raw: serde_json::json!({
+                "id": "100",
+                "application_id": "200",
+                "name": "interact",
+                "version": "1",
+                "integration_types": [1],
+            }),
+            ..ApplicationCommandInfo::test(Id::<ApplicationMarker>::new(100), "interact")
+        },
+        options: vec![ApplicationCommandInteractionOption {
+            kind: 1,
+            name: "hi".to_owned(),
+            value: None,
+            options: vec![ApplicationCommandInteractionOption {
+                kind: 6,
+                name: "member".to_owned(),
+                value: Some(serde_json::json!("123")),
+                options: Vec::new(),
+            }],
+        }],
+    };
+
+    let body = application_command_interaction_body(&interaction, "session");
+
+    assert!(body.get("guild_id").is_none());
+    assert!(body["data"].get("guild_id").is_none());
+    assert_eq!(body["channel_id"], "2");
+    assert_eq!(body["application_id"], "200");
+    assert_eq!(body["nonce"], "interaction-nonce");
+    assert_eq!(
+        body["data"]["options"],
+        serde_json::json!([
+            {
+                "type": 1,
+                "name": "hi",
+                "options": [
+                    { "type": 6, "name": "member", "value": "123" }
+                ]
+            }
+        ])
+    );
+}
+
+#[test]
 fn application_command_autocomplete_body_marks_only_the_focused_option() {
     let interaction = ApplicationCommandAutocompleteInteraction {
         guild_id: Some(Id::new(1)),
@@ -1110,6 +1164,51 @@ fn application_command_autocomplete_body_marks_only_the_focused_option() {
     let body = application_command_autocomplete_body(&interaction, "session");
 
     assert_eq!(body["type"], 4);
+    assert_eq!(body["nonce"], "autocomplete-nonce");
+    assert_eq!(
+        body["data"]["options"],
+        serde_json::json!([
+            {
+                "type": 3,
+                "name": "query",
+                "value": "ne",
+                "focused": true
+            }
+        ])
+    );
+}
+
+#[test]
+fn application_command_autocomplete_body_omits_guild_id_in_dm() {
+    let interaction = ApplicationCommandAutocompleteInteraction {
+        guild_id: None,
+        channel_id: Id::new(2),
+        nonce: "autocomplete-nonce".to_owned(),
+        command: ApplicationCommandInfo {
+            application_id: Id::<ApplicationMarker>::new(200),
+            version: "1".to_owned(),
+            raw: serde_json::json!({
+                "id": "100",
+                "application_id": "200",
+                "name": "search",
+                "version": "1",
+            }),
+            ..ApplicationCommandInfo::test(Id::<ApplicationMarker>::new(100), "search")
+        },
+        options: vec![ApplicationCommandAutocompleteOption {
+            kind: 3,
+            name: "query".to_owned(),
+            value: Some(serde_json::json!("ne")),
+            options: Vec::new(),
+            focused: true,
+        }],
+    };
+
+    let body = application_command_autocomplete_body(&interaction, "session");
+
+    assert_eq!(body["type"], 4);
+    assert!(body.get("guild_id").is_none());
+    assert_eq!(body["channel_id"], "2");
     assert_eq!(body["nonce"], "autocomplete-nonce");
     assert_eq!(
         body["data"]["options"],
