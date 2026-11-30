@@ -1085,12 +1085,16 @@ fn referenced_message_jump_back_across_channels_loads_origin_around() {
     state.push_event(latest_history_loaded(origin, Vec::new()));
 
     state.activate_message_history_channel(target_channel, None);
+    // The reply lives in the target channel, so the fixture must target it
+    // explicitly: guild_text_message is hardwired to channel 2 (origin).
     state.push_event(message_create_event(
-        guild_text_message(12, "a reply").with_reference(MessageReferenceInfo {
-            guild_id: Some(guild_id),
-            channel_id: Some(origin),
-            message_id: Some(Id::new(10)),
-        }),
+        MessageCreateFixture::guild_message(guild_id, target_channel, Id::new(12))
+            .with_content("a reply")
+            .with_reference(MessageReferenceInfo {
+                guild_id: Some(guild_id),
+                channel_id: Some(origin),
+                message_id: Some(Id::new(10)),
+            }),
     ));
     state.push_event(latest_history_loaded(target_channel, Vec::new()));
     assert_eq!(state.messages()[state.selected_message()].id, Id::new(12));
@@ -1104,12 +1108,25 @@ fn referenced_message_jump_back_across_channels_loads_origin_around() {
         })
     );
 
+    state.push_event(message_history_around_loaded_event(
+        MessageHistoryAroundLoadedFixture {
+            channel_id: origin,
+            message_id: Id::new(10),
+            messages: vec![
+                MessageInfo::test(origin, Id::new(9)),
+                MessageInfo::test(origin, Id::new(10)),
+                MessageInfo::test(origin, Id::new(11)),
+            ],
+        },
+    ));
+    assert_eq!(state.messages()[state.selected_message()].id, Id::new(10));
+
     let back = state.return_from_referenced_message_jump_back();
     assert_eq!(
         back,
         Some(AppCommand::LoadMessageHistoryAround {
-            channel_id: origin,
-            message_id: Id::new(10),
+            channel_id: target_channel,
+            message_id: Id::new(12),
         })
     );
     assert_eq!(state.return_from_referenced_message_jump_back(), None);
