@@ -4,7 +4,9 @@ use crate::discord::ids::{
     Id,
     marker::{ChannelMarker, MessageMarker, RoleMarker},
 };
-use crate::discord::{ChannelState, MessageHistoryAfterMode, MessageState, StickerInfo};
+use crate::discord::{
+    AppCommand, ChannelState, MessageHistoryAfterMode, MessageState, StickerInfo,
+};
 use crate::tui::text;
 use crate::tui::text::{
     MentionTarget, RenderedText, TextHighlightKind, render_user_mentions,
@@ -92,6 +94,13 @@ pub(super) struct ThreadListViewReturnTarget {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct ReferencedMessageJumpBackTarget {
+    pub(super) channel_id: Id<ChannelMarker>,
+    pub(super) message_id: Id<MessageMarker>,
+    pub(super) position: MessageViewReturnPosition,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct MessageViewReturnPosition {
     selected_message: usize,
     message_scroll: usize,
@@ -172,6 +181,7 @@ pub(super) struct MessageViewportState {
     pub(super) thread_list_view_channel_id: Option<Id<ChannelMarker>>,
     pub(super) thread_list_view_return_target: Option<ThreadListViewReturnTarget>,
     pub(super) thread_return_target: Option<ThreadReturnTarget>,
+    pub(super) referenced_message_jump_back_target: Option<ReferencedMessageJumpBackTarget>,
 }
 
 impl Default for MessageViewportState {
@@ -195,6 +205,7 @@ impl Default for MessageViewportState {
             thread_list_view_channel_id: None,
             thread_list_view_return_target: None,
             thread_return_target: None,
+            referenced_message_jump_back_target: None,
         }
     }
 }
@@ -1659,6 +1670,51 @@ impl DashboardState {
         self.messages.restore_return_position(target.position);
         self.clamp_message_viewport();
         true
+    }
+
+    /// Records the current viewport position as the jump-back target for
+    /// "go to referenced message", so Ctrl+g can return to the reply origin.
+    pub(super) fn record_referenced_message_jump_back_target(
+        &mut self,
+        message_id: Id<MessageMarker>,
+    ) {
+        let Some(channel_id) = self.selected_message_history_channel_id() else {
+            return;
+        };
+        self.messages.referenced_message_jump_back_target = Some(ReferencedMessageJumpBackTarget {
+            channel_id,
+            message_id,
+            position: self.messages.return_position(),
+        });
+    }
+
+    pub fn return_from_referenced_message_jump_back(&mut self) -> Option<AppCommand> {
+        // One-shot: the target is consumed on return so a later Ctrl+g cannot
+        // ping-pong between the two messages.
+        let target = self.messages.referenced_message_jump_back_target.take()?;
+
+        if self.selected_message_history_channel_id() != Some(target.channel_id) {
+            // Mirror of go_to_selected_referenced_message: the loaded-around event
+            // reselects the origin message once history arrives.
+            let scope =
+                self.discord
+                    .cache
+                    .channel(target.channel_id)
+                    .map(|channel| match channel.guild_id {
+                        Some(guild_id) => ActiveGuildScope::Guild(guild_id),
+                        None => ActiveGuildScope::DirectMessages,
+                    })?;
+            self.activate_message_history_channel(target.channel_id, Some(scope));
+            self.focus_pane(FocusPane::Messages);
+            return Some(AppCommand::LoadMessageHistoryAround {
+                channel_id: target.channel_id,
+                message_id: target.message_id,
+            });
+        }
+
+        self.messages.restore_return_position(target.position);
+        self.clamp_message_viewport();
+        None
     }
 
     pub(super) fn is_pinned_message_view_active(&self) -> bool {

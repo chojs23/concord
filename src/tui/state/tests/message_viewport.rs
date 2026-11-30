@@ -2,11 +2,15 @@ use std::time::{Duration, Instant};
 
 use super::*;
 use crate::discord::test_builders::{
-    MessageHistoryAfterLoadedFixture, MessageHistoryLoadFailedFixture, MessageHistoryLoadedFixture,
-    message_history_after_loaded_event, message_history_load_failed_event,
-    message_history_loaded_event,
+    MessageHistoryAfterLoadedFixture, MessageHistoryAroundLoadedFixture,
+    MessageHistoryLoadFailedFixture, MessageHistoryLoadedFixture,
+    message_history_after_loaded_event, message_history_around_loaded_event,
+    message_history_load_failed_event, message_history_loaded_event,
 };
-use crate::discord::{AppCommand, MessageHistoryAfterMode, MessageHistoryLoadTarget};
+use crate::discord::{
+    AppCommand, MessageHistoryAfterMode, MessageHistoryLoadTarget, MessageInfo,
+    MessageReferenceInfo,
+};
 
 #[test]
 fn message_scroll_preserves_position_when_not_following() {
@@ -1000,4 +1004,113 @@ fn moving_down_scrolls_only_when_the_next_message_is_not_already_visible() {
             "height {view_height}"
         );
     }
+}
+
+#[test]
+fn referenced_message_jump_back_restores_viewport_in_same_channel() {
+    let guild_id = Id::new(1);
+    let channel_id: Id<ChannelMarker> = Id::new(2);
+    let mut state = DashboardState::new();
+    state.push_event(guild_create_event(
+        guild_id,
+        "guild",
+        vec![text_channel_info(guild_id, channel_id, "general")],
+    ));
+    state.confirm_selected_guild();
+    state.confirm_selected_channel();
+
+    state.push_event(message_create_event(guild_text_message(10, "origin")));
+    state.push_event(message_create_event(guild_text_message(11, "middle")));
+    state.push_event(message_create_event(
+        guild_text_message(12, "a reply").with_reference(MessageReferenceInfo {
+            guild_id: Some(guild_id),
+            channel_id: Some(channel_id),
+            message_id: Some(Id::new(11)),
+        }),
+    ));
+    state.push_event(latest_history_loaded(channel_id, Vec::new()));
+    state.focus_pane(FocusPane::Messages);
+    state.set_message_view_height(3);
+
+    assert_eq!(state.messages()[state.selected_message()].id, Id::new(12));
+
+    let command = state.go_to_selected_referenced_message();
+    assert_eq!(
+        command,
+        Some(AppCommand::LoadMessageHistoryAround {
+            channel_id,
+            message_id: Id::new(11),
+        })
+    );
+    state.push_event(message_history_around_loaded_event(
+        MessageHistoryAroundLoadedFixture {
+            channel_id,
+            message_id: Id::new(11),
+            messages: vec![
+                MessageInfo::test(channel_id, Id::new(10)),
+                MessageInfo::test(channel_id, Id::new(11)),
+                MessageInfo::test(channel_id, Id::new(12)),
+            ],
+        },
+    ));
+    assert_eq!(state.messages()[state.selected_message()].id, Id::new(11));
+
+    assert_eq!(state.return_from_referenced_message_jump_back(), None);
+    assert_eq!(state.messages()[state.selected_message()].id, Id::new(12));
+    // one-shot: a second jump back has nothing left to restore
+    assert_eq!(state.return_from_referenced_message_jump_back(), None);
+}
+
+#[test]
+fn referenced_message_jump_back_across_channels_loads_origin_around() {
+    let guild_id = Id::new(1);
+    let origin = Id::<ChannelMarker>::new(2);
+    let target_channel = Id::<ChannelMarker>::new(3);
+    let mut state = DashboardState::new();
+    state.push_event(guild_create_event(
+        guild_id,
+        "guild",
+        vec![
+            text_channel_info(guild_id, origin, "general"),
+            text_channel_info(guild_id, target_channel, "other"),
+        ],
+    ));
+    state.confirm_selected_guild();
+    state.confirm_selected_channel();
+
+    state.push_event(message_create_event(guild_text_message(
+        10,
+        "origin message",
+    )));
+    state.push_event(latest_history_loaded(origin, Vec::new()));
+
+    state.activate_message_history_channel(target_channel, None);
+    state.push_event(message_create_event(
+        guild_text_message(12, "a reply").with_reference(MessageReferenceInfo {
+            guild_id: Some(guild_id),
+            channel_id: Some(origin),
+            message_id: Some(Id::new(10)),
+        }),
+    ));
+    state.push_event(latest_history_loaded(target_channel, Vec::new()));
+    assert_eq!(state.messages()[state.selected_message()].id, Id::new(12));
+
+    let command = state.go_to_selected_referenced_message();
+    assert_eq!(
+        command,
+        Some(AppCommand::LoadMessageHistoryAround {
+            channel_id: origin,
+            message_id: Id::new(10),
+        })
+    );
+
+    let back = state.return_from_referenced_message_jump_back();
+    assert_eq!(
+        back,
+        Some(AppCommand::LoadMessageHistoryAround {
+            channel_id: origin,
+            message_id: Id::new(10),
+        })
+    );
+    assert_eq!(state.return_from_referenced_message_jump_back(), None);
 }

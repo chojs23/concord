@@ -724,9 +724,12 @@ impl DashboardState {
     }
 
     pub fn go_to_selected_referenced_message(&mut self) -> Option<AppCommand> {
-        let target = self
-            .selected_message_state()
-            .and_then(|message| self.referenced_message_target(message))?;
+        let origin_message_id = self.selected_message_state()?.id;
+        let target = {
+            let message = self.selected_message_state()?;
+            self.referenced_message_target(message)
+        }?;
+        self.record_referenced_message_jump_back_target(origin_message_id);
         let scope = self
             .discord
             .cache
