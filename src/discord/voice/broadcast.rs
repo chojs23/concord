@@ -55,11 +55,10 @@ use crate::{
 
 const STREAM_RID: &str = "100";
 const STREAM_RTP_MAX_PAYLOAD_BYTES: usize = 1_100;
-const STREAM_RTP_EXTENSION_BODY_BYTES: usize = 16;
+const STREAM_RTP_EXTENSION_BODY_BYTES: usize = 12;
 const STREAM_RTX_ORIGINAL_SEQUENCE_BYTES: usize = 2;
 const RTP_EXTENSION_PROFILE_ONE_BYTE: u16 = 0xbede;
 const RTP_EXTENSION_TRANSPORT_SEQUENCE: u8 = 5;
-const RTP_EXTENSION_PLAYOUT_DELAY: u8 = 6;
 const RTP_EXTENSION_VIDEO_CONTENT_TYPE: u8 = 7;
 const RTP_EXTENSION_RID: u8 = 11;
 const RTP_EXTENSION_REPAIRED_RID: u8 = 12;
@@ -2313,7 +2312,7 @@ fn build_discord_video_rtp_packet_with_payload_type(
         RTP_EXTENSION_TRANSPORT_SEQUENCE,
         &transport_sequence.to_be_bytes(),
     );
-    push_one_byte_extension(&mut extensions, RTP_EXTENSION_PLAYOUT_DELAY, &[0, 0, 0]);
+    // Leave playout delay unspecified for compatibility with Discord's iOS app.
     push_one_byte_extension(
         &mut extensions,
         RTP_EXTENSION_VIDEO_CONTENT_TYPE,
@@ -3203,7 +3202,8 @@ mod tests {
             assert_eq!(header.timestamp, 90_000);
             assert_eq!(header.ssrc, 42);
             assert_eq!(header.marker, index + 1 == packets.len());
-            assert!(header.encrypted_extension_body_len > 0);
+            assert_eq!(header.encrypted_extension_body_len, 12);
+            assert_eq!(one_byte_rtp_extension(packet, 6), None);
         }
     }
 
@@ -3396,6 +3396,8 @@ mod tests {
         assert_eq!(rtx_header.timestamp, original_header.timestamp);
         assert_eq!(rtx_header.ssrc, 100);
         assert_eq!(rtx_header.marker, original_header.marker);
+        assert_eq!(rtx_header.encrypted_extension_body_len, 12);
+        assert_eq!(one_byte_rtp_extension(&rtx, 6), None);
         assert_eq!(
             &rtx[rtx_header.payload_offset..rtx_header.payload_offset + 2],
             &original_header.sequence.to_be_bytes()
