@@ -477,6 +477,38 @@ pub(in crate::tui::state) fn build_emoji_candidates<'a>(
         })
     }));
 
+    const LOWERCASE: &str = "abcdefghijklmnopqrstuvwxyz";
+
+    scored.extend(LOWERCASE.chars().flat_map(|c| {
+        let emoji = regional_indicator_from_char(c)?;
+        let name = format!("regional indicator symbol letter {c}");
+        let identity = ReactionEmoji::Unicode(emoji.clone());
+        let pinned = is_pinned(&identity);
+        let shortcode = Cow::Owned(format!("regional_indicator_{c}"));
+        let score = fuzzy_text_score(&shortcode, query)
+            .into_iter()
+            .chain(fuzzy_text_score(&name, query))
+            .min()?;
+        let shortcode = shortcode.into_owned();
+        Some((
+            UNICODE_EMOJI_TIER,
+            u8::from(!pinned),
+            score,
+            shortcode.clone(),
+            EmojiPickerEntry {
+                emoji,
+                shortcode,
+                name,
+                wire_format: None,
+                available: true,
+                available_as_link: false,
+                custom_image_url: None,
+                identity: identity.clone(),
+                pinned,
+            },
+        ))
+    }));
+
     // Custom emoji keep their priority over unicode. Pins rank first within
     // each tier, followed by fuzzy score and shortcode for stable ordering.
     scored.sort_by(|a, b| {
@@ -496,6 +528,14 @@ const UNICODE_EMOJI_TIER: u8 = 1;
 
 const REGIONAL_INDICATOR_A: u32 = 0x1f1e6;
 
+fn regional_indicator_from_char(c: char) -> Option<String> {
+    if !c.is_ascii_lowercase() {
+        return None;
+    }
+
+    Some(char::from_u32(REGIONAL_INDICATOR_A + u32::from(c as u8 - b'a'))?.to_string())
+}
+
 // Discord uses `flag_us` while the emoji data uses GitHub names such as `us`
 // or `ascension_island`. Derive region aliases from the flag's Unicode pair.
 fn discord_flag_shortcode(emoji: &emojis::Emoji) -> Option<String> {
@@ -510,9 +550,10 @@ fn discord_flag_shortcode(emoji: &emojis::Emoji) -> Option<String> {
     Some(format!("flag_{first}{second}"))
 }
 
-fn emoji_for_shortcode(shortcode: &str) -> Option<&'static emojis::Emoji> {
-    emojis::get_by_shortcode(shortcode).or_else(|| {
-        let region = shortcode.strip_prefix("flag_")?;
+fn emoji_str_for_shortcode(shortcode: &str) -> Option<String> {
+    if let Some(s) = emojis::get_by_shortcode(shortcode) {
+        Some(s.to_string())
+    } else if let Some(region) = shortcode.strip_prefix("flag_") {
         if region.len() != 2 || !region.bytes().all(|letter| letter.is_ascii_lowercase()) {
             return None;
         }
@@ -524,8 +565,15 @@ fn emoji_for_shortcode(shortcode: &str) -> Option<&'static emojis::Emoji> {
             })
             .collect();
         // Only known flags are expanded, not every possible pair of letters.
-        emojis::get(&flag)
-    })
+        Some(emojis::get(&flag)?.to_string())
+    } else if let Some(letter) = shortcode.strip_prefix("regional_indicator_") {
+        if letter.len() != 1 || !letter.bytes().all(|letter| letter.is_ascii_lowercase()) {
+            return None;
+        }
+        regional_indicator_from_char(letter.chars().next()?)
+    } else {
+        None
+    }
 }
 
 fn custom_emoji_markup(name: &str, id: Id<EmojiMarker>, animated: bool, as_link: bool) -> String {
@@ -596,7 +644,7 @@ pub(in crate::tui::state) fn expand_emoji_shortcodes(input: &str) -> String {
             rest = &rest[keep_to..];
             continue;
         }
-        if let Some(emoji) = emoji_for_shortcode(shortcode) {
+        if let Some(emoji) = emoji_str_for_shortcode(shortcode) {
             output.push_str(&rest[..start]);
             output.push_str(emoji.as_str());
             rest = &rest[end..];
