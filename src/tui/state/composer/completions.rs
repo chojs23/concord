@@ -533,7 +533,7 @@ fn regional_indicator_from_char(c: char) -> Option<String> {
         return None;
     }
 
-    Some(char::from_u32(REGIONAL_INDICATOR_A + u32::from(c as u8 - b'a'))?.to_string())
+    char::from_u32(REGIONAL_INDICATOR_A + u32::from(c as u8 - b'a')).map(|c| format!("{c} "))
 }
 
 // Discord uses `flag_us` while the emoji data uses GitHub names such as `us`
