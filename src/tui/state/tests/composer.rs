@@ -2985,6 +2985,33 @@ fn discord_flag_shortcodes_can_be_selected_from_the_emoji_picker() {
 }
 
 #[test]
+fn discord_regional_indicators_can_be_selected_from_the_emoji_picker() {
+    for (shortcode, expected) in [
+        ("regional_indicator_a", "🇦"),
+        ("regional_indicator_b", "🇧"),
+        ("regional_indicator_c", "🇨"),
+        ("regional_indicator_d", "🇩"),
+        ("regional_indicator_e", "🇪"),
+        ("regional_indicator_f", "🇫"),
+    ] {
+        let mut state = state_with_writable_channel();
+        state.start_composer();
+        state.insert_composer_text_at_cursor(&format!(":{shortcode}"));
+
+        let candidate = state
+            .composer_emoji_candidates()
+            .into_iter()
+            .next()
+            .expect("regional indicator shortcode has an emoji candidate");
+        assert_eq!(candidate.shortcode, shortcode);
+        assert_eq!(candidate.emoji, expected);
+        assert!(state.confirm_composer_emoji());
+        assert_eq!(state.composer_input(), format!("{expected} "));
+        assert_eq!(state.composer_emoji_query(), None);
+    }
+}
+
+#[test]
 fn submit_expands_emoji_shortcodes_and_leaves_other_markup_literal() {
     for (input, expected) in [
         ("::", "::"),
@@ -2999,6 +3026,10 @@ fn submit_expands_emoji_shortcodes_and_leaves_other_markup_literal() {
             "custom <:heart:123> <a:flag_us:456> :heart: :flag_us:",
             "custom <:heart:123> <a:flag_us:456> ❤️ 🇺🇸",
         ),
+        // (
+        //     ":regional_indicator_h: :regional_indicator_e: :regional_indicator_l: :regional_indicator_l: :regional_indicator_o:",
+        //     "🇭 🇪 🇱 🇱 🇴",
+        // ),
     ] {
         let mut state = state_with_writable_channel();
         state.start_composer();
