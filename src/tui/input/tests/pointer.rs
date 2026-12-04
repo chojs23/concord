@@ -1159,9 +1159,9 @@ fn single_click_open_activates_channel_rows_with_one_click() {
     assert_eq!(state.selected_channel_id(), Some(Id::new(11)));
     assert_eq!(state.focus(), FocusPane::Messages);
 
-    // A quick second click is another single click, not a double click.
     let second = handle_mouse_event(&mut state, event, dashboard_area(), &mut clicks);
     assert!(second.handled);
+    assert_eq!(second.command, None);
     assert_eq!(state.selected_channel_id(), Some(Id::new(11)));
 }
 
@@ -1226,5 +1226,5 @@ fn single_click_open_activates_server_rows_and_toggles_folders_once() {
     handle_mouse_event(&mut state, event, dashboard_area(), &mut clicks);
     assert_eq!(folder_collapsed(&state), !before);
     handle_mouse_event(&mut state, event, dashboard_area(), &mut clicks);
-    assert_eq!(folder_collapsed(&state), before);
+    assert_eq!(folder_collapsed(&state), !before);
 }

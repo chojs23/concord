@@ -3,12 +3,19 @@ use std::time::{Duration, Instant};
 use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
 
-use crate::discord::AppCommand;
+use crate::discord::{
+    AppCommand,
+    ids::{
+        Id,
+        marker::{ChannelMarker, GuildMarker},
+    },
+};
 
 use super::{
     super::{
         state::{
-            ActiveModalPopupKind, DashboardState, FocusPane, FolderSettingsField, ThreadEditField,
+            ActiveModalPopupKind, ChannelPaneEntry, ChannelPaneRow, DashboardState, FocusPane,
+            FolderKey, FolderSettingsField, GuildPaneEntry, ThreadEditField,
             UserProfileSettingsTab,
         },
         ui::{self, FormButton, InteractionTarget},
@@ -25,10 +32,24 @@ pub struct MouseInputState {
     last_click: Option<TimedClick>,
 }
 
-#[derive(Clone, Copy)]
 struct TimedClick {
-    target: InteractionTarget,
+    sequence: ClickSequence,
     at: Instant,
+}
+
+#[derive(Eq, PartialEq)]
+enum ClickSequence {
+    Open(NavigationTarget),
+    DoubleClick(InteractionTarget),
+}
+
+#[derive(Eq, PartialEq)]
+enum NavigationTarget {
+    DirectMessages,
+    Guild(Id<GuildMarker>),
+    Folder(FolderKey),
+    Category(Id<ChannelMarker>),
+    Channel(Id<ChannelMarker>),
 }
 
 #[derive(Default)]
@@ -39,15 +60,31 @@ pub struct MouseEventResult {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum MouseGesture {
-    Click(InteractionTarget),
-    DoubleClick(InteractionTarget),
+    Click {
+        target: InteractionTarget,
+        activation: ClickActivation,
+    },
     ContextMenu(InteractionTarget),
     Scroll {
         target: Option<InteractionTarget>,
         direction: ScrollDirection,
     },
-    Release,
+    Consumed,
     Ignore,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ClickActivation {
+    Select,
+    Open(OpenAction),
+    DoubleClick,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum OpenAction {
+    Row,
+    Folder,
+    Category,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -107,7 +144,7 @@ pub fn handle_mouse_event(
         state.close_composer();
     }
 
-    let gesture = input.decode(mouse.kind, target, state.single_click_open());
+    let gesture = input.decode(mouse.kind, target, state);
     dispatch_gesture(
         state,
         area,
@@ -123,7 +160,7 @@ impl MouseInputState {
         &mut self,
         kind: MouseEventKind,
         target: Option<InteractionTarget>,
-        single_click_open: bool,
+        state: &DashboardState,
     ) -> MouseGesture {
         match kind {
             MouseEventKind::Down(MouseButton::Left) => {
@@ -131,24 +168,33 @@ impl MouseInputState {
                     self.clear_click_sequence();
                     return MouseGesture::Ignore;
                 };
-                if !supports_double_click(target, single_click_open) {
+                let Some(sequence) = click_sequence(state, target) else {
                     self.clear_click_sequence();
-                    return MouseGesture::Click(target);
-                }
-                let now = Instant::now();
-                let double_click = self.last_click.is_some_and(|click| {
-                    click.target == target && now.duration_since(click.at) <= DOUBLE_CLICK_MAX_DELAY
-                });
-                self.last_click = if double_click {
-                    None
-                } else {
-                    Some(TimedClick { target, at: now })
+                    return MouseGesture::Click {
+                        target,
+                        activation: ClickActivation::Select,
+                    };
                 };
-                if double_click {
-                    MouseGesture::DoubleClick(target)
-                } else {
-                    MouseGesture::Click(target)
-                }
+                let now = Instant::now();
+                let completes_pair = self.last_click.as_ref().is_some_and(|click| {
+                    click.sequence == sequence
+                        && now.duration_since(click.at) <= DOUBLE_CLICK_MAX_DELAY
+                });
+                let activation = match (&sequence, completes_pair) {
+                    (ClickSequence::Open(_), true) => {
+                        self.clear_click_sequence();
+                        return MouseGesture::Consumed;
+                    }
+                    (ClickSequence::Open(target), false) => ClickActivation::Open(match target {
+                        NavigationTarget::Folder(_) => OpenAction::Folder,
+                        NavigationTarget::Category(_) => OpenAction::Category,
+                        _ => OpenAction::Row,
+                    }),
+                    (ClickSequence::DoubleClick(_), true) => ClickActivation::DoubleClick,
+                    (ClickSequence::DoubleClick(_), false) => ClickActivation::Select,
+                };
+                self.last_click = (!completes_pair).then_some(TimedClick { sequence, at: now });
+                MouseGesture::Click { target, activation }
             }
             MouseEventKind::Down(MouseButton::Right) => {
                 self.clear_click_sequence();
@@ -168,7 +214,18 @@ impl MouseInputState {
                     direction: ScrollDirection::Up,
                 }
             }
-            MouseEventKind::Up(MouseButton::Left | MouseButton::Right) => MouseGesture::Release,
+            MouseEventKind::Up(MouseButton::Left | MouseButton::Right) => MouseGesture::Consumed,
+            MouseEventKind::Moved | MouseEventKind::Drag(MouseButton::Left)
+                if matches!(
+                    self.last_click.as_ref(),
+                    Some(TimedClick {
+                        sequence: ClickSequence::Open(_),
+                        ..
+                    })
+                ) =>
+            {
+                MouseGesture::Ignore
+            }
             _ => {
                 self.clear_click_sequence();
                 MouseGesture::Ignore
@@ -190,13 +247,12 @@ fn dispatch_gesture(
     blurred_composer: bool,
 ) -> MouseEventResult {
     match gesture {
-        MouseGesture::Click(target) => handle_click(state, target, false),
-        MouseGesture::DoubleClick(target) => handle_click(state, target, true),
+        MouseGesture::Click { target, activation } => handle_click(state, target, activation),
         MouseGesture::ContextMenu(target) => handle_context_menu(state, target),
         MouseGesture::Scroll { target, direction } => {
             handle_scroll(state, area, column, row, target, direction)
         }
-        MouseGesture::Release => MouseEventResult::handled(None),
+        MouseGesture::Consumed => MouseEventResult::handled(None),
         MouseGesture::Ignore if blurred_composer => MouseEventResult::handled(None),
         MouseGesture::Ignore => MouseEventResult::ignored(),
     }
@@ -205,7 +261,7 @@ fn dispatch_gesture(
 fn handle_click(
     state: &mut DashboardState,
     target: InteractionTarget,
-    double_click: bool,
+    activation: ClickActivation,
 ) -> MouseEventResult {
     match target {
         InteractionTarget::Composer => {
@@ -219,7 +275,7 @@ fn handle_click(
             if !state.select_active_popup_row(target, row) {
                 return MouseEventResult::handled(None);
             }
-            let command = double_click
+            let command = (activation == ClickActivation::DoubleClick)
                 .then(|| state.activate_active_popup_row(target))
                 .flatten();
             MouseEventResult::handled(command)
@@ -233,9 +289,26 @@ fn handle_click(
             if !state.select_visible_pane_row(pane, row) {
                 return MouseEventResult::handled(None);
             }
-            let activates =
-                double_click || (state.single_click_open() && opens_on_single_click(pane));
-            let command = activates.then(|| activate_focused_target(state)).flatten();
+            let command = match activation {
+                ClickActivation::Select => None,
+                ClickActivation::DoubleClick => activate_focused_target(state),
+                ClickActivation::Open(action) => {
+                    if state.is_pane_filter_editing(pane) {
+                        state.commit_pane_filter(pane);
+                    }
+                    match action {
+                        OpenAction::Folder => {
+                            state.toggle_selected_folder();
+                            None
+                        }
+                        OpenAction::Category => {
+                            state.toggle_selected_channel_category();
+                            None
+                        }
+                        OpenAction::Row => activate_focused_target(state),
+                    }
+                }
+            };
             MouseEventResult::handled(command)
         }
         InteractionTarget::ReactionChip { row, col } => {
@@ -423,22 +496,58 @@ fn handle_scroll(
     }
 }
 
-fn supports_double_click(target: InteractionTarget, single_click_open: bool) -> bool {
+fn click_sequence(state: &DashboardState, target: InteractionTarget) -> Option<ClickSequence> {
     match target {
-        // With `single_click_open`, the first click already activates these
-        // rows. Treating the second click as a double click would activate
-        // them again, e.g. collapse a folder that the first click expanded.
-        InteractionTarget::PaneItem { pane, .. } => {
-            !(single_click_open && opens_on_single_click(pane))
+        InteractionTarget::PaneItem { pane, row } if state.single_click_open() => Some(
+            navigation_target(state, pane, row)
+                .map_or(ClickSequence::DoubleClick(target), ClickSequence::Open),
+        ),
+        InteractionTarget::PaneItem { .. } | InteractionTarget::PopupItem { .. } => {
+            Some(ClickSequence::DoubleClick(target))
         }
-        InteractionTarget::PopupItem { .. } => true,
-        _ => false,
+        _ => None,
     }
 }
 
-/// Panes whose rows open with one click when `single_click_open` is set.
-fn opens_on_single_click(pane: FocusPane) -> bool {
-    matches!(pane, FocusPane::Guilds | FocusPane::Channels)
+fn navigation_target(
+    state: &DashboardState,
+    pane: FocusPane,
+    row: usize,
+) -> Option<NavigationTarget> {
+    match pane {
+        FocusPane::Guilds => match state
+            .guild_pane_filtered_entries()
+            .into_iter()
+            .nth(state.guild_scroll().saturating_add(row))?
+        {
+            GuildPaneEntry::DirectMessages => Some(NavigationTarget::DirectMessages),
+            GuildPaneEntry::FolderHeader { folder, .. } => {
+                DashboardState::folder_key(folder).map(NavigationTarget::Folder)
+            }
+            GuildPaneEntry::Guild { state, .. } => Some(NavigationTarget::Guild(state.id)),
+        },
+        FocusPane::Channels => match state
+            .channel_pane_rows()
+            .into_iter()
+            .nth(state.channel_scroll().saturating_add(row))?
+        {
+            ChannelPaneRow::Entry {
+                entry: ChannelPaneEntry::CategoryHeader { state, .. },
+                ..
+            } => Some(NavigationTarget::Category(state.id)),
+            ChannelPaneRow::Entry {
+                entry:
+                    ChannelPaneEntry::Channel { state, .. } | ChannelPaneEntry::Thread { state, .. },
+                ..
+            } => Some(NavigationTarget::Channel(state.id)),
+            ChannelPaneRow::Entry {
+                entry: ChannelPaneEntry::VoiceParticipant { .. },
+                ..
+            }
+            | ChannelPaneRow::Activity { .. } => None,
+        },
+        FocusPane::Messages | FocusPane::Members => None,
+    }
 }
 
 fn interaction_pane(target: InteractionTarget) -> Option<FocusPane> {
