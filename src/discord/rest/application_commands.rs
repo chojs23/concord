@@ -217,7 +217,6 @@ pub(super) fn application_command_interaction_body(
     let mut body = json!({
         "type": 2,
         "application_id": interaction.command.application_id.to_string(),
-        "guild_id": interaction.guild_id.map(|guild_id| guild_id.to_string()),
         "channel_id": interaction.channel_id.to_string(),
         "session_id": session_id,
         "data": {
@@ -232,6 +231,9 @@ pub(super) fn application_command_interaction_body(
         "nonce": interaction.nonce,
         "analytics_location": "slash_ui",
     });
+    if let Some(guild_id) = interaction.guild_id {
+        body["guild_id"] = Value::String(guild_id.to_string());
+    }
     if let Some(command_guild_id) = interaction
         .command
         .raw
@@ -271,7 +273,6 @@ pub(super) fn application_command_autocomplete_body(
     let mut body = json!({
         "type": 4,
         "application_id": interaction.command.application_id.to_string(),
-        "guild_id": interaction.guild_id.map(|guild_id| guild_id.to_string()),
         "channel_id": interaction.channel_id.to_string(),
         "session_id": session_id,
         "data": {
@@ -285,6 +286,9 @@ pub(super) fn application_command_autocomplete_body(
         "nonce": interaction.nonce,
         "analytics_location": "slash_ui",
     });
+    if let Some(guild_id) = interaction.guild_id {
+        body["guild_id"] = Value::String(guild_id.to_string());
+    }
     if let Some(command_guild_id) = interaction
         .command
         .raw
