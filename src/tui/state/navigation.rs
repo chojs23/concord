@@ -312,7 +312,7 @@ impl NavigationState {
 }
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub(super) enum FolderKey {
+pub(in crate::tui) enum FolderKey {
     Id(u64),
     Guilds(Vec<Id<GuildMarker>>),
 }

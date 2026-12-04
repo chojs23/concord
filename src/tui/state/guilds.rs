@@ -615,7 +615,7 @@ impl DashboardState {
         }
     }
 
-    fn folder_key(folder: &GuildFolder) -> Option<FolderKey> {
+    pub(in crate::tui) fn folder_key(folder: &GuildFolder) -> Option<FolderKey> {
         if let Some(id) = folder.id {
             Some(FolderKey::Id(id))
         } else if folder.guild_ids.len() > 1 {
