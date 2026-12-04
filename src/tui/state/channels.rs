@@ -33,6 +33,7 @@ use crate::tui::{
 };
 
 const RECENT_CHANNEL_LIMIT: usize = 10;
+const LAST_OPENED_CHANNEL_LIMIT: usize = 256;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct ThreadCardListEntry {
@@ -1486,6 +1487,7 @@ impl DashboardState {
             self.record_latest_message_history_loading(channel_id);
         }
         self.record_recent_channel(channel_id);
+        self.remember_last_opened_channel(channel_id);
         let is_forum = self
             .discord
             .channel(channel_id)
@@ -1585,6 +1587,109 @@ impl DashboardState {
 
     pub(super) fn record_message_history_refreshed(&mut self, channel_id: Id<ChannelMarker>) {
         self.message_history_refresh.record_refreshed(channel_id);
+    }
+
+    /// Server scope (or Direct Messages) a cached channel belongs to.
+    fn last_opened_channel_scope(channel: &ChannelState) -> Option<ActiveGuildScope> {
+        if channel.is_category() {
+            return None;
+        }
+        Some(match channel.guild_id {
+            Some(guild_id) => ActiveGuildScope::Guild(guild_id),
+            None => ActiveGuildScope::DirectMessages,
+        })
+    }
+
+    fn last_opened_channels_in_scope(
+        &self,
+        scope: ActiveGuildScope,
+    ) -> impl Iterator<Item = (usize, &ChannelState)> {
+        self.navigation
+            .channels
+            .last_opened_channel_ids
+            .iter()
+            .enumerate()
+            .filter_map(move |(index, id)| {
+                let channel = self.discord.cache.channel(*id)?;
+                (Self::last_opened_channel_scope(channel) == Some(scope))
+                    .then_some((index, channel))
+            })
+    }
+
+    fn remember_last_opened_channel(&mut self, channel_id: Id<ChannelMarker>) {
+        let cache = &self.discord.cache;
+        let Some(scope) = cache
+            .channel(channel_id)
+            .and_then(Self::last_opened_channel_scope)
+        else {
+            return;
+        };
+        let remembered = self
+            .last_opened_channels_in_scope(scope)
+            .next()
+            .map(|(index, channel)| (index, channel.id));
+        let ids = &mut self.navigation.channels.last_opened_channel_ids;
+        if let Some((index, remembered_id)) = remembered
+            && remembered_id == channel_id
+        {
+            ids[..=index].rotate_right(1);
+            return;
+        }
+
+        ids.retain(|id| {
+            cache.channel(*id).and_then(Self::last_opened_channel_scope) != Some(scope)
+        });
+        ids.insert(0, channel_id);
+        ids.truncate(LAST_OPENED_CHANNEL_LIMIT);
+        self.options.ui_state_save_pending = true;
+    }
+
+    /// After switching servers, reopen the channel that was last open there.
+    pub(in crate::tui) fn restore_last_opened_channel_command(&mut self) -> Option<AppCommand> {
+        if self.navigation.channels.active_channel_id.is_some() {
+            return None;
+        }
+        let cache = &self.discord.cache;
+        let (_, channel) = self
+            .last_opened_channels_in_scope(self.navigation.guilds.active)
+            .find(|(_, channel)| cache.can_view_channel(channel))?;
+        let channel_id = channel.id;
+        let category_id = if channel.is_thread() {
+            channel
+                .parent_id
+                .and_then(|id| cache.channel(id)?.parent_id)
+        } else {
+            channel.parent_id
+        };
+        if let Some(category) = category_id
+            .and_then(|id| cache.channel(id))
+            .filter(|parent| parent.is_category())
+        {
+            self.navigation
+                .channels
+                .collapsed_channel_categories
+                .remove(&category.id);
+        }
+        let is_restored_channel =
+            |entry: &ChannelPaneEntry<'_>| entry.channel_id() == Some(channel_id);
+        let mut index = self
+            .channel_pane_filtered_entries()
+            .iter()
+            .position(is_restored_channel);
+        if index.is_none() && self.is_channel_pane_filter_active() {
+            index = self
+                .channel_pane_entries()
+                .iter()
+                .position(is_restored_channel);
+            if index.is_some() {
+                self.close_pane_filter(FocusPane::Channels);
+            }
+        }
+        if let Some(index) = index {
+            self.navigation.channels.list.selected = index;
+        }
+        self.navigation.channels.list.keep_selection_visible();
+        self.activate_channel_command(channel_id)
     }
 
     fn record_recent_channel(&mut self, channel_id: Id<ChannelMarker>) {
