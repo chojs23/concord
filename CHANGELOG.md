@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.7.4] - 2026-11-26
+
+### Bug Fixes
+
+- _(rest)_ Omit guild_id from DM application command interactions (#446) in [#446](https://github.com/chojs23/concord/pull/446) by @mvanhorn
+- Restore screen sharing for Discord iOS viewers (#448) in [#448](https://github.com/chojs23/concord/pull/448) by @d1sp0ss3ss3d
+
+### Features
+
+- _(tui)_ Reopen the last channel when switching servers (#444) in [#444](https://github.com/chojs23/concord/pull/444) by @Sarik200809
+- _(tui)_ Add option to open servers and channels with one click (#445) in [#445](https://github.com/chojs23/concord/pull/445) by @Sarik200809
+
+### New Contributors
+
+- @d1sp0ss3ss3d made their first contribution in [#448](https://github.com/chojs23/concord/pull/448)
+- @Sarik200809 made their first contribution in [#445](https://github.com/chojs23/concord/pull/445)
+
 ## [2.7.3] - 2026-11-26
 
 ### Bug Fixes
