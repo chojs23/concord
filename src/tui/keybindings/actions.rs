@@ -105,6 +105,7 @@ define_ui_actions! {
     ShowReactionUsers => ("show reacted users", &[], None),
     OpenPollVotePicker => ("choose poll votes", &[], None),
     GoToReferencedMessage => ("go to referenced message", &[], None),
+    JumpBackFromReferencedMessage => ("jump back from referenced message", &[&[Ctrl('g')]], None),
     ToggleGuildPane => ("toggle Servers", &[&[Leader, Char('1')]], None),
     ToggleChannelPane => ("toggle Channels", &[&[Leader, Char('2')]], None),
     ToggleMemberPane => ("toggle Members", &[&[Leader, Char('4')]], None),

@@ -145,6 +145,7 @@ Navigation and app actions:
 | `ScrollViewportUp`      | `"K"`                      | Scroll the focused pane viewport up.                                       |
 | `JumpTop`               | `"gg"`                     | Jump to the top.                                                           |
 | `JumpBottom`            | `"G"`                      | Jump to the bottom.                                                        |
+| `JumpBackFromReferencedMessage` | `"<C-g>"`          | Jump back to the message you followed a reply from.                        |
 | `ScrollHorizontalLeft`  | `"H"`                      | Scroll left.                                                               |
 | `ScrollHorizontalRight` | `"L"`                      | Scroll right.                                                              |
 | `ResizePaneLeft`        | `["<A-h>", "<A-left>"]`    | Shrink the focused pane width.                                             |
