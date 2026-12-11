@@ -425,11 +425,10 @@ pub(in crate::tui) fn format_message_content_sections_with_loaded_custom_emoji_u
         lines.push(line);
     }
 
-    if let Some(line) = message
-        .reply
-        .as_ref()
-        .map(|reply| format_reply_line(reply, message.guild_id, state, width))
-    {
+    if let Some(line) = message.reply.as_ref().map(|reply| {
+        let author_is_mentioned = reply_author_is_mentioned(message, reply);
+        format_reply_line(reply, message.guild_id, author_is_mentioned, state, width)
+    }) {
         lines.push(line);
     } else if let Some(poll) = message.poll.as_ref() {
         let content = display_text_with_stickers(message.content.as_deref(), &message.stickers)
@@ -1019,9 +1018,23 @@ pub(in crate::tui) fn prefix_message_content_line_with_style(
     line
 }
 
+/// Whether the enclosing message's mention list contains the referenced
+/// author. Discord reports an enabled reply ping that way; an explicit
+/// mention of the same author in the reply body is indistinguishable from
+/// it in the received data.
+fn reply_author_is_mentioned(message: &MessageState, reply: &ReplyInfo) -> bool {
+    reply.author_id.is_some_and(|author_id| {
+        message
+            .mentions
+            .iter()
+            .any(|mention| mention.user_id == author_id)
+    })
+}
+
 fn format_reply_line(
     reply: &ReplyInfo,
     guild_id: Option<Id<GuildMarker>>,
+    author_is_mentioned: bool,
     state: &DashboardState,
     width: usize,
 ) -> MessageContentLine {
@@ -1030,7 +1043,12 @@ fn format_reply_line(
     let content = render_discord_timestamps(content, state.hour_format_24());
     let content =
         state.render_user_mentions_with_highlights(guild_id, &reply.mentions, false, &[], content);
-    let content = prepend_rendered_text(format!("╭─ {} : ", reply.author), content);
+    let author = if author_is_mentioned {
+        format!("@{}", reply.author)
+    } else {
+        reply.author.clone()
+    };
+    let content = prepend_rendered_text(format!("╭─ {author} : "), content);
     rendered_text_line(
         truncate_rendered_text(content, width),
         theme::current().style(theme::HighlightGroup::MessageSecondary),
