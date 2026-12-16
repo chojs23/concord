@@ -16,6 +16,16 @@ use crate::discord::{
 };
 
 #[test]
+fn mentions_only_guilds_default_to_empty_and_are_omitted_when_empty() {
+    let options = AppOptions::default();
+    assert!(options.notifications.mentions_only_guilds.is_empty());
+    let (_directory, path) = test_file_path("config.toml");
+    save_options_to_path(&path, &options).expect("config should save");
+    let saved = fs::read_to_string(path).expect("config should be readable");
+    assert!(!saved.contains("mentions_only_guilds"));
+}
+
+#[test]
 fn display_options_default_to_all_media_enabled() {
     let options = DisplayOptions::default();
 
@@ -750,6 +760,7 @@ fn options_save_and_load_round_trip() {
         },
         notifications: NotificationOptions {
             desktop_notifications: false,
+            mentions_only_guilds: [crate::discord::ids::Id::new(42)].into(),
             notification_icon: Some("/tmp/icon.svg".to_string()),
             notification_sound: Some(std::path::PathBuf::from("/tmp/message.wav")),
             voice_join_sound: Some(std::path::PathBuf::from("/tmp/join.wav")),

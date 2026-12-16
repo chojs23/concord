@@ -86,6 +86,20 @@ impl DashboardState {
                     ActionAvailability::Enabled,
                 ),
                 GuildActionItem::new(
+                    GuildActionKind::ToggleMentionsOnly,
+                    if self
+                        .options
+                        .notification_options
+                        .mentions_only_guilds
+                        .contains(&state.id)
+                    {
+                        "Use Discord notification settings"
+                    } else {
+                        "Notify only on mentions"
+                    },
+                    ActionAvailability::Enabled,
+                ),
+                GuildActionItem::new(
                     GuildActionKind::LeaveServer,
                     "Leave server",
                     ActionAvailability::Enabled,
@@ -185,6 +199,16 @@ impl DashboardState {
                             }
                             None
                         }
+                    }
+                    GuildActionKind::ToggleMentionsOnly => {
+                        let guild_id = self.selected_guild_cursor_id()?;
+                        let guilds = &mut self.options.notification_options.mentions_only_guilds;
+                        if !guilds.remove(&guild_id) {
+                            guilds.insert(guild_id);
+                        }
+                        self.options.config_save_pending = true;
+                        self.close_guild_action_menu();
+                        None
                     }
                     GuildActionKind::LeaveServer => {
                         self.close_guild_action_menu();

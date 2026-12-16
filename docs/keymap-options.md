@@ -312,22 +312,28 @@ focus. Server, channel, message, and member pane actions can be configured in
 scoped tables. Focused-pane action menus keep their actions visible, and actions
 that do not apply to the current selection are shown dimmed and disabled.
 
-Server pane actions:
+On a server row, press `Space`, `a`, then `n` to limit desktop alerts and
+message sounds to mentions that Discord allows. Concord saves server IDs in
+`mentions_only_guilds` under `[notifications]` across restarts. Unread badges,
+DMs, voice sounds and other Discord clients are unaffected. Press `n` again in
+Server actions to **Use Discord notification settings**.
 
 ```toml
 [keymap.guild_actions]
 MarkAsRead = { keys = ["m"], description = "mark server as read" }
 ToggleMute = { keys = ["u"], description = "mute server" }
+ToggleMentionsOnly = { keys = ["n"], description = "notify only on mentions" }
 LeaveServer = { keys = ["l"], description = "leave server" }
 FolderSettings = { keys = ["r"], description = "folder settings" }
 ```
 
-| Scoped action    | Default | Action                                                         |
-| ---------------- | ------- | -------------------------------------------------------------- |
-| `MarkAsRead`     | `m`     | Mark all unread viewable channels in the selected server read. |
-| `ToggleMute`     | `u`     | Mute or unmute the selected server.                            |
-| `LeaveServer`    | `l`     | Open confirmation to leave the selected server.                |
-| `FolderSettings` | `r`     | Edit the selected server folder name and color.                |
+| Scoped action        | Default | Action                                                         |
+| -------------------- | ------- | -------------------------------------------------------------- |
+| `MarkAsRead`         | `m`     | Mark all unread viewable channels in the selected server read. |
+| `ToggleMute`         | `u`     | Mute or unmute the selected server.                            |
+| `ToggleMentionsOnly` | `n`     | Toggle mentions-only alerts for the selected server.           |
+| `LeaveServer`        | `l`     | Open confirmation to leave the selected server.                |
+| `FolderSettings`     | `r`     | Edit the selected server folder name and color.                |
 
 Channel pane actions:
 

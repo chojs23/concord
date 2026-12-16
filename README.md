@@ -353,6 +353,12 @@ Press `Space`, `a` to open actions for the focused pane. The menu shows the
 available shortcuts and dims actions that do not apply to the current
 selection.
 
+Highlight a server and press `Space`, `a`, `n` to **Notify only on mentions**.
+Concord limits desktop alerts and message sounds to mentions allowed by Discord.
+Unread badges, DMs, voice sounds and other Discord clients are unchanged.
+Concord saves the server ID in `mentions_only_guilds` under `[notifications]`
+across restarts. Repeat the shortcut to **Use Discord notification settings**.
+
 #### Composer
 
 The composer supports copied file attachments and editing the current draft in
@@ -529,6 +535,9 @@ store = "auto"
 # Show desktop notifications for Discord messages that pass notification rules.
 desktop_notifications = true
 
+# Server IDs saved by the Notify only on mentions action.
+# mentions_only_guilds = ["123456789012345678"]
+
 # Optional notification icon to include in notifications. May not work on all platforms.
 # When unset, no icon is used. It must either be a name of an icon (typically in /usr/share/icons)
 # or a path to an icon.
@@ -696,6 +705,7 @@ MarkAllRead = "a"
 [keymap.guild_actions]
 MarkAsRead = "m"
 ToggleMute = "u"
+ToggleMentionsOnly = "n"
 LeaveServer = "l"
 FolderSettings = "r"
 
