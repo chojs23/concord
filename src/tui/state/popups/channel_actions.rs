@@ -429,7 +429,7 @@ impl DashboardState {
             }
             ChannelActionMenuState::StreamTargets {
                 targets, selection, ..
-            } => Some(selection.selected_for_len(targets.len())),
+            } => Some(selection.selected_for_len(targets.len() + 1)),
             ChannelActionMenuState::MoveTargets {
                 targets, selection, ..
             } => Some(selection.selected_for_len(targets.len())),
@@ -445,7 +445,7 @@ impl DashboardState {
             Some(ChannelActionMenuState::MuteDuration { .. }) => {
                 self.selected_channel_mute_duration_items().len()
             }
-            Some(ChannelActionMenuState::StreamTargets { targets, .. }) => targets.len(),
+            Some(ChannelActionMenuState::StreamTargets { targets, .. }) => targets.len() + 1,
             Some(ChannelActionMenuState::MoveTargets { targets, .. }) => targets.len(),
             None => 0,
         }
@@ -717,15 +717,20 @@ impl DashboardState {
                 targets,
                 selection,
             } => {
-                let target = targets
-                    .get(selection.selected_for_len(targets.len()))?
-                    .clone();
+                let selected = selection.selected_for_len(targets.len() + 1);
+                if selected == targets.len() {
+                    self.toggle_share_screen_audio();
+                    return None;
+                }
+                let target = targets.get(selected)?.clone();
+                let share_audio = self.options.voice_options.share_screen_audio;
                 self.close_channel_action_menu();
                 self.show_stream_broadcast_preparing_toast(scope, channel_id);
                 Some(AppCommand::StartVoiceStream {
                     scope,
                     channel_id,
                     target,
+                    share_audio,
                 })
             }
             ChannelActionMenuState::MoveTargets {
@@ -803,6 +808,10 @@ impl DashboardState {
                 self.activate_selected_channel_action()
             }
             ChannelActionMenuState::StreamTargets { targets, .. } => {
+                if shortcut.matches_char('a') {
+                    self.toggle_share_screen_audio();
+                    return None;
+                }
                 let index = self
                     .options
                     .key_bindings()
@@ -819,6 +828,12 @@ impl DashboardState {
                 self.activate_selected_channel_action()
             }
         }
+    }
+
+    pub fn toggle_share_screen_audio(&mut self) {
+        self.options.voice_options.share_screen_audio =
+            !self.options.voice_options.share_screen_audio;
+        self.options.config_save_pending = true;
     }
 
     pub(in crate::tui) fn selected_stream_capture_targets(&self) -> &[StreamCaptureTarget] {

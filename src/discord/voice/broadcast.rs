@@ -786,14 +786,19 @@ async fn connect_stream_broadcast(
                             stream_broadcast_select_protocol_payload(&discovered, &mode),
                         )
                         .await?;
+                        let audio_ssrc_for_video = if session.request.share_audio {
+                            gateway::send_voice_text(
+                                &writer,
+                                stream_broadcast_speaking_payload(ready.ssrc),
+                            )
+                            .await?;
+                            ready.ssrc
+                        } else {
+                            0
+                        };
                         gateway::send_voice_text(
                             &writer,
-                            stream_broadcast_speaking_payload(ready.ssrc),
-                        )
-                        .await?;
-                        gateway::send_voice_text(
-                            &writer,
-                            stream_broadcast_video_payload(ready.ssrc, video),
+                            stream_broadcast_video_payload(audio_ssrc_for_video, video),
                         )
                         .await?;
                         {
@@ -830,6 +835,7 @@ async fn connect_stream_broadcast(
                         }
                         let finished = media_finished_tx.clone();
                         let target = session.request.target.clone();
+                        let share_audio = session.request.share_audio;
                         let dave_for_media = Arc::clone(&dave_state);
                         let events_for_media = events_tx.clone();
                         let stream_key = session.request.stream_key.clone();
@@ -853,6 +859,7 @@ async fn connect_stream_broadcast(
                                 keyframe_interval_rx,
                                 dave_for_media,
                                 target,
+                                share_audio,
                                 audio_ssrc,
                                 video,
                                 events_for_media,
@@ -1818,6 +1825,7 @@ async fn run_stream_broadcast_media(
     mut keyframe_interval_rx: watch::Receiver<Option<u64>>,
     dave_state: Arc<Mutex<VoiceDaveState>>,
     target: super::StreamCaptureTarget,
+    share_audio: bool,
     audio_ssrc: u32,
     video: BroadcastVideoSsrcs,
     events_tx: mpsc::UnboundedSender<VoiceRuntimeEvent>,
@@ -1860,19 +1868,24 @@ async fn run_stream_broadcast_media(
         Arc::clone(&stats),
     )
     .map_err(BroadcastConnectionFailure::stop)?;
-    let mut audio_task = match BroadcastAudioTask::start(
-        &target,
-        Arc::clone(&socket),
-        Arc::clone(&dave_state),
-        audio_ssrc,
-        Arc::clone(&packet_encryptor),
-        Arc::clone(&stats),
-    ) {
-        Ok(audio_task) => audio_task,
-        Err(error) => {
-            report_system_audio_fallback(&status_publisher, error).await;
-            BroadcastAudioTask::disabled()
+    let mut audio_task = if share_audio {
+        match BroadcastAudioTask::start(
+            &target,
+            Arc::clone(&socket),
+            Arc::clone(&dave_state),
+            audio_ssrc,
+            Arc::clone(&packet_encryptor),
+            Arc::clone(&stats),
+        ) {
+            Ok(audio_task) => audio_task,
+            Err(error) => {
+                report_system_audio_fallback(&status_publisher, error).await;
+                BroadcastAudioTask::disabled()
+            }
         }
+    } else {
+        logging::debug("stream", "system audio sharing disabled by user option");
+        BroadcastAudioTask::disabled()
     };
     let mut received_packet = vec![0u8; STREAM_UDP_RECEIVE_PACKET_BYTES];
     // Capture and the video transport are ready at this point. System audio is
@@ -2370,6 +2383,7 @@ mod tests {
                 id: 1,
                 title: "Screen: Display".to_owned(),
             },
+            share_audio: true,
         }
     }
 

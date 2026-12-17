@@ -161,6 +161,27 @@ fn safety_checks_default_to_enabled_and_follow_config() {
 }
 
 #[test]
+fn share_screen_audio_defaults_to_enabled_and_follows_config() {
+    assert!(VoiceOptions::default().share_screen_audio);
+
+    for (content, enabled) in [
+        ("", true),
+        ("[voice]\n", true),
+        ("[voice]\nshare_screen_audio = true\n", true),
+        ("[voice]\nshare_screen_audio = false\n", false),
+    ] {
+        let direct: AppOptions =
+            toml::from_str(content).expect("share screen audio config parses");
+        let (loaded, warnings) =
+            parse_app_options(content).expect("share screen audio config loads");
+
+        assert_eq!(direct.voice.share_screen_audio, enabled, "{content}");
+        assert_eq!(loaded.voice, direct.voice, "{content}");
+        assert!(warnings.is_empty(), "{content}");
+    }
+}
+
+#[test]
 fn voice_state_export_defaults_to_enabled_and_follows_config() {
     assert!(VoiceOptions::default().export_state);
 
@@ -768,6 +789,7 @@ fn options_save_and_load_round_trip() {
             microphone_sensitivity: MicrophoneSensitivityDb::new(-50),
             microphone_volume: VoiceVolumePercent::new(80),
             voice_output_volume: VoiceVolumePercent::new(60),
+            share_screen_audio: false,
             export_state: false,
         },
         presence: PresenceOptions {

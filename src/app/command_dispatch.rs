@@ -388,8 +388,16 @@ impl CommandDispatcher {
                 scope,
                 channel_id,
                 target,
+                share_audio,
             } => {
-                voice_commands::start_stream(self.client.clone(), scope, channel_id, target).await;
+                voice_commands::start_stream(
+                    self.client.clone(),
+                    scope,
+                    channel_id,
+                    target,
+                    share_audio,
+                )
+                .await;
             }
             AppCommand::StopVoiceStream { scope, channel_id } => {
                 voice_commands::stop_stream(self.client.clone(), scope, channel_id).await;

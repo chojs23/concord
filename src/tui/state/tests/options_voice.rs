@@ -65,6 +65,35 @@ fn complete_voice_audio_source_load(
 }
 
 #[test]
+fn share_screen_audio_option_toggles_and_saves_while_disconnected() {
+    let mut state = DashboardState::new();
+    state.open_options_category(OptionsCategory::Voice);
+    complete_voice_audio_source_load(&mut state, &[], &[]);
+
+    let items = state.display_option_items();
+    let option_index = items
+        .iter()
+        .position(|item| item.label == "Share screen audio")
+        .expect("share screen audio option is present");
+    assert!(items[option_index].enabled);
+    for _ in 0..option_index {
+        state.move_option_down();
+    }
+
+    for enabled in [false, true] {
+        state.toggle_selected_display_option();
+
+        assert_eq!(state.voice_options().share_screen_audio, enabled);
+        assert_eq!(state.display_option_items()[option_index].enabled, enabled);
+        let saved = state
+            .take_options_save_request()
+            .expect("share screen audio change is saved");
+        assert_eq!(saved.voice.share_screen_audio, enabled);
+        assert!(state.drain_pending_commands().is_empty());
+    }
+}
+
+#[test]
 fn voice_state_export_option_toggles_and_saves_while_disconnected() {
     let mut state = DashboardState::new();
     state.open_options_category(OptionsCategory::Voice);
@@ -588,6 +617,7 @@ fn voice_channel_action_emits_join_then_leave_command() {
         microphone_sensitivity: Default::default(),
         microphone_volume: Default::default(),
         voice_output_volume: Default::default(),
+        share_screen_audio: true,
         export_state: true,
     });
     state.push_event(guild_create_event(GuildCreateFixture {
@@ -757,6 +787,7 @@ fn joined_voice_channel_can_select_a_stream_target_and_stop_sharing() {
             scope: VoiceScope::Guild(guild_id),
             channel_id,
             target,
+            share_audio: true,
         })
     );
     assert_eq!(
@@ -855,6 +886,7 @@ fn other_client_voice_state_shows_header_only() {
         microphone_sensitivity: Default::default(),
         microphone_volume: Default::default(),
         voice_output_volume: Default::default(),
+        share_screen_audio: true,
         export_state: true,
     });
     state.push_event(AppEvent::Ready {
@@ -1025,4 +1057,82 @@ fn voice_join_keeps_enabled_microphone_intent_in_listen_only_channels() {
             ..
         }) if channel_id == voice_id
     ));
+}
+
+#[test]
+fn share_screen_popup_toggles_audio_option_and_passes_share_audio_flag() {
+    let me = Id::new(10);
+    let guild_id = Id::new(1);
+    let channel_id = Id::new(11);
+    let target = StreamCaptureTarget {
+        kind: StreamCaptureTargetKind::Display,
+        id: 1,
+        title: "Screen: Display 1".to_owned(),
+    };
+    let mut state = DashboardState::new();
+    state.push_event(AppEvent::Ready {
+        user: "me".to_owned(),
+        user_id: Some(me),
+    });
+    state.push_event(guild_create_event(GuildCreateFixture {
+        owner_id: Some(me),
+        channels: vec![voice_channel_info(guild_id, channel_id, "Lobby")],
+        ..GuildCreateFixture::new(guild_id)
+    }));
+    state.push_effect(voice_connection_status_changed_event(
+        VoiceConnectionStatusChangedFixture {
+            scope: VoiceScope::Guild(guild_id),
+            channel_id: Some(channel_id),
+            status: VoiceConnectionStatus::Connected,
+            ..VoiceConnectionStatusChangedFixture::new()
+        },
+    ));
+    let Some(AppCommand::LoadStreamCaptureTargets { request_id, .. }) =
+        state.toggle_current_voice_stream_command()
+    else {
+        panic!("expected LoadStreamCaptureTargets command");
+    };
+    state.push_effect(AppEvent::StreamCaptureTargetsLoaded {
+        request_id,
+        scope: VoiceScope::Guild(guild_id),
+        channel_id,
+        targets: vec![target.clone()],
+        error: None,
+    });
+    assert!(state.is_channel_action_stream_target_phase());
+    assert!(state.voice_options().share_screen_audio);
+
+    // Toggle off via 'a' shortcut keeps popup open and persists to config.
+    assert_eq!(
+        state.activate_channel_action_shortcut(KeyChord::from_str("a").expect("a parses")),
+        None
+    );
+    assert!(state.is_channel_action_stream_target_phase());
+    assert!(!state.voice_options().share_screen_audio);
+    let saved = state
+        .take_options_save_request()
+        .expect("share screen audio toggle is saved");
+    assert!(!saved.voice.share_screen_audio);
+
+    // Toggle back on then off via selecting the toggle row (index == targets.len()).
+    assert!(state.select_channel_action_row(1));
+    assert_eq!(state.activate_selected_channel_action(), None);
+    assert!(state.voice_options().share_screen_audio);
+    assert!(state.take_options_save_request().is_some());
+
+    assert_eq!(state.activate_selected_channel_action(), None);
+    assert!(!state.voice_options().share_screen_audio);
+    assert!(state.take_options_save_request().is_some());
+
+    // Selecting the target starts the stream with share_audio = false.
+    assert!(state.select_channel_action_row(0));
+    assert_eq!(
+        state.activate_selected_channel_action(),
+        Some(AppCommand::StartVoiceStream {
+            scope: VoiceScope::Guild(guild_id),
+            channel_id,
+            target,
+            share_audio: false,
+        })
+    );
 }

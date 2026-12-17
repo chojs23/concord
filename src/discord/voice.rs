@@ -433,6 +433,7 @@ pub(crate) struct StreamBroadcastRequest {
     pub(crate) scope: VoiceScope,
     pub(crate) channel_id: Id<ChannelMarker>,
     pub(crate) target: StreamCaptureTarget,
+    pub(crate) share_audio: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

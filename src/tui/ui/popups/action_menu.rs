@@ -253,12 +253,25 @@ fn channel_action_menu_content(
         return Some(("Mute channel", action_menu_lines(&rows, selected)));
     }
     if state.is_channel_action_stream_target_phase() {
-        let rows = indexed_action_menu_rows(
+        let mut rows = indexed_action_menu_rows(
             state
                 .selected_stream_capture_targets()
                 .iter()
                 .map(|target| target.title.clone()),
         );
+        rows.push(ActionMenuRow {
+            shortcut: "a".to_owned(),
+            label: format!(
+                "Share system audio: {}",
+                if state.voice_options_ref().share_screen_audio {
+                    "On"
+                } else {
+                    "Off"
+                }
+            ),
+            enabled: true,
+            disabled_reason: None,
+        });
         return Some(("Share screen", action_menu_lines(&rows, selected)));
     }
     if state.is_channel_action_move_target_phase() {
