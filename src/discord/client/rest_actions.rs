@@ -184,12 +184,19 @@ impl DiscordClient {
         content: &str,
     ) -> Result<MessageInfo> {
         self.ensure_can_edit_message(channel_id, message_id)?;
+        let mention_replied_author = {
+            let state = self.read_state();
+            cached_message(&state, channel_id, message_id)?.replied_author_is_mentioned()
+        };
         let max_content_chars = self.message_send_limits(channel_id).max_content_chars;
         self.rest
             .edit_message(
                 channel_id,
                 message_id,
-                MessageEditRequest::Content(content),
+                MessageEditRequest::Content {
+                    content,
+                    mention_replied_author,
+                },
                 max_content_chars,
             )
             .await

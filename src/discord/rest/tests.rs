@@ -23,8 +23,9 @@ use crate::{
     discord::{
         ApplicationCommandInfo, ApplicationCommandInteraction, ApplicationCommandInteractionOption,
         BASE_ATTACHMENT_LIMIT_BYTES, BASE_MESSAGE_CHARACTER_LIMIT, GuildFolder, MemberModeration,
-        MessageAttachmentUpload, MessageSearchAuthorType, MessageSearchHas, MessageSearchQuery,
-        MessageSendLimits, NITRO_MESSAGE_CHARACTER_LIMIT, ReactionEmoji, ReplyReference,
+        MentionInfo, MessageAttachmentUpload, MessageSearchAuthorType, MessageSearchHas,
+        MessageSearchQuery, MessageSendLimits, MessageState, NITRO_MESSAGE_CHARACTER_LIMIT,
+        ReactionEmoji, ReplyInfo, ReplyReference,
         application_commands::{
             ApplicationCommandAutocompleteInteraction, ApplicationCommandAutocompleteOption,
         },
@@ -973,7 +974,10 @@ fn guild_folder_settings_proto_includes_name_and_color() {
 #[test]
 fn edit_message_request_body_sets_only_requested_fields() {
     let (content_body, content_action) = edit_message_request_body(
-        MessageEditRequest::Content("hello"),
+        MessageEditRequest::Content {
+            content: "hello",
+            mention_replied_author: None,
+        },
         BASE_MESSAGE_CHARACTER_LIMIT,
     )
     .expect("content edit body should build");
@@ -987,6 +991,43 @@ fn edit_message_request_body_sets_only_requested_fields() {
     assert_eq!(content_action, "edit message");
     assert_eq!(flags_body, serde_json::json!({ "flags": 4_100 }));
     assert_eq!(flags_action, "update message flags");
+}
+
+#[test]
+fn edit_message_request_body_keeps_the_reply_ping_state() {
+    let author_id = Id::new(20);
+    for (mentions, pinged) in [
+        (vec![MentionInfo::test(author_id, "neo")], true),
+        (Vec::new(), false),
+    ] {
+        let message = MessageState {
+            reply: Some(ReplyInfo {
+                author_id: Some(author_id),
+                ..ReplyInfo::test("neo")
+            }),
+            mentions,
+            ..MessageState::default()
+        };
+        let (body, _) = edit_message_request_body(
+            MessageEditRequest::Content {
+                content: "edited",
+                mention_replied_author: message.replied_author_is_mentioned(),
+            },
+            BASE_MESSAGE_CHARACTER_LIMIT,
+        )
+        .expect("reply edit body should build");
+
+        assert_eq!(
+            body,
+            serde_json::json!({
+                "content": "edited",
+                "allowed_mentions": {
+                    "parse": ["users", "roles", "everyone"],
+                    "replied_user": pinged,
+                },
+            })
+        );
+    }
 }
 
 #[test]

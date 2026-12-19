@@ -216,7 +216,15 @@ fn format_thread_starter_lines(
         Vec::new(),
     )];
     if let Some(reply) = message.reply.as_ref() {
-        lines.push(format_reply_line(reply, message.guild_id, state, width));
+        // Thread starter cards quote the original message rather than replying
+        // to its author, so the preview never marks the author as mentioned.
+        lines.push(format_reply_line(
+            reply,
+            message.guild_id,
+            false,
+            state,
+            width,
+        ));
     } else {
         lines.push(MessageContentLine::dim(truncate_text(
             "Started from an unavailable message",

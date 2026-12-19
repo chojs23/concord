@@ -2013,6 +2013,76 @@ fn reply_preview_renders_mentions_from_reply_metadata() {
 }
 
 #[test]
+fn reply_preview_marks_author_for_matching_mention() {
+    // Discord lists the referenced author in the reply's own mentions when
+    // the reply pings them, even if the body carries no mention tag.
+    let mut message = message_with_content(Some("asdf".to_owned()));
+    message.message_kind = MessageKind::new(19);
+    message.mentions = vec![mention_info(20, "neo")];
+    message.reply = Some(ReplyInfo {
+        author_id: Some(Id::new(20)),
+        content: Some("hello <@20>".to_owned()),
+        mentions: vec![mention_info(20, "neo")],
+        ..ReplyInfo::test("neo")
+    });
+
+    let lines = format_message_content_lines(&message, &DashboardState::new(), 200);
+
+    assert_eq!(line_texts(&lines), vec!["╭─ @neo : hello @neo", "asdf"]);
+}
+
+#[test]
+fn reply_preview_leaves_author_unmarked_for_unrelated_mention() {
+    let mut message = message_with_content(Some("asdf".to_owned()));
+    message.message_kind = MessageKind::new(19);
+    message.mentions = vec![mention_info(99, "bob")];
+    message.reply = Some(ReplyInfo {
+        author_id: Some(Id::new(20)),
+        content: Some("hello <@20>".to_owned()),
+        mentions: vec![mention_info(20, "neo")],
+        ..ReplyInfo::test("neo")
+    });
+
+    let lines = format_message_content_lines(&message, &DashboardState::new(), 200);
+
+    assert_eq!(line_texts(&lines), vec!["╭─ neo : hello @neo", "asdf"]);
+}
+
+#[test]
+fn reply_preview_leaves_author_unmarked_for_empty_mention_list() {
+    // The quoted text mentions the author, but only the reply's own mention
+    // list can turn on the @ marker.
+    let mut message = message_with_content(Some("asdf".to_owned()));
+    message.message_kind = MessageKind::new(19);
+    message.reply = Some(ReplyInfo {
+        author_id: Some(Id::new(20)),
+        content: Some("hello <@20>".to_owned()),
+        mentions: vec![mention_info(20, "neo")],
+        ..ReplyInfo::test("neo")
+    });
+
+    let lines = format_message_content_lines(&message, &DashboardState::new(), 200);
+
+    assert_eq!(line_texts(&lines), vec!["╭─ neo : hello @neo", "asdf"]);
+}
+
+#[test]
+fn reply_preview_leaves_author_unmarked_without_author_id() {
+    let mut message = message_with_content(Some("asdf".to_owned()));
+    message.message_kind = MessageKind::new(19);
+    message.mentions = vec![mention_info(20, "neo")];
+    message.reply = Some(ReplyInfo {
+        content: Some("hello <@20>".to_owned()),
+        mentions: vec![mention_info(20, "neo")],
+        ..ReplyInfo::test("neo")
+    });
+
+    let lines = format_message_content_lines(&message, &DashboardState::new(), 200);
+
+    assert_eq!(line_texts(&lines), vec!["╭─ neo : hello @neo", "asdf"]);
+}
+
+#[test]
 fn poll_message_body_highlights_mentions_inside_box() {
     let mut message = message_with_content(Some("<@10> please vote".to_owned()));
     message.mentions = vec![mention_info(10, "server alias")];
