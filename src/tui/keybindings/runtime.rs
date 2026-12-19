@@ -949,6 +949,7 @@ impl KeyBindings {
         match kind {
             GuildActionKind::MarkAsRead => vec![char_chord('m')],
             GuildActionKind::ToggleMute => vec![char_chord('u')],
+            GuildActionKind::ToggleMentionsOnly => vec![char_chord('o')],
             GuildActionKind::LeaveServer => vec![char_chord('l')],
             GuildActionKind::FolderSettings => vec![char_chord('r')],
             GuildActionKind::NoActionsYet => Vec::new(),

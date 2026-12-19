@@ -1,4 +1,8 @@
-use std::{collections::BTreeMap, fmt, path::PathBuf};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt,
+    path::PathBuf,
+};
 
 use serde::{Deserialize, Serialize, de};
 
@@ -101,6 +105,8 @@ pub enum CredentialStoreMode {
 #[serde(default)]
 pub struct NotificationOptions {
     pub desktop_notifications: bool,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub mentions_only_guilds: BTreeSet<Id<GuildMarker>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notification_icon: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -827,6 +833,7 @@ impl Default for NotificationOptions {
     fn default() -> Self {
         Self {
             desktop_notifications: true,
+            mentions_only_guilds: BTreeSet::new(),
             notification_icon: None,
             notification_sound: None,
             voice_join_sound: None,

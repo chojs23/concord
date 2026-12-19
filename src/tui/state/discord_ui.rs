@@ -279,24 +279,8 @@ impl DashboardState {
         &self,
         event: &AppEvent,
     ) -> Option<DesktopNotification> {
-        let AppEvent::MessageCreate { message } = event else {
-            return None;
-        };
-        if !self.desktop_notifications_enabled() || self.message_notification_suppressed(message) {
-            return None;
-        }
-        if !self
-            .discord
-            .cache
-            .message_event_triggers_notification(event)
-        {
-            return None;
-        }
-
+        let (message, guild_id) = self.deliverable_message(event)?;
         let channel = self.discord.cache.channel(message.channel_id);
-        let guild_id = message
-            .guild_id
-            .or_else(|| channel.and_then(|channel| channel.guild_id));
         let title = match guild_id.and_then(|guild_id| self.discord.cache.guild(guild_id)) {
             Some(guild) => {
                 let channel_name = channel
@@ -316,20 +300,34 @@ impl DashboardState {
     }
 
     pub(crate) fn notification_sound_for_event(&self, event: &AppEvent) -> bool {
-        let AppEvent::MessageCreate { message } = event else {
-            return false;
-        };
-        self.desktop_notifications_enabled()
-            && !self.message_notification_suppressed(message)
-            && self
-                .discord
-                .cache
-                .message_event_triggers_notification(event)
+        self.deliverable_message(event).is_some()
     }
 
-    fn message_notification_suppressed(&self, message: &MessageInfo) -> bool {
-        self.terminal_focused()
-            && self.navigation.channels.active_channel_id == Some(message.channel_id)
+    fn deliverable_message<'a>(
+        &self,
+        event: &'a AppEvent,
+    ) -> Option<(&'a MessageInfo, Option<Id<GuildMarker>>)> {
+        let AppEvent::MessageCreate { message } = event else {
+            return None;
+        };
+        if !self.desktop_notifications_enabled()
+            || (self.terminal_focused()
+                && self.navigation.channels.active_channel_id == Some(message.channel_id))
+        {
+            return None;
+        }
+
+        let cache = &self.discord.cache;
+        let guild_id = message
+            .guild_id
+            .or_else(|| cache.channel(message.channel_id)?.guild_id);
+        let guilds = &self.options.notification_options.mentions_only_guilds;
+        let audible = if guild_id.is_some_and(|id| guilds.contains(&id)) {
+            cache.message_event_is_audible_mention(event)
+        } else {
+            cache.message_event_triggers_notification(event)
+        };
+        audible.then_some((message, guild_id))
     }
 }
 

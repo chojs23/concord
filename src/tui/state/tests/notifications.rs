@@ -530,16 +530,86 @@ fn tracks_current_user_from_ready() {
     assert_eq!(state.current_user_id(), Some(Id::new(10)));
 }
 
+fn all_messages_state() -> DashboardState {
+    let mut state = state_with_hidden_and_visible_channels();
+    let settings = [1, 5].map(|id| GuildNotificationSettingsInfo {
+        message_notifications: Some(NotificationLevel::AllMessages),
+        ..GuildNotificationSettingsInfo::test(Some(Id::new(id)))
+    });
+    state.push_event(user_guild_settings_init(settings.into()));
+    state
+}
+
+fn assert_message_alerts(state: &DashboardState, event: &AppEvent, expected: bool) {
+    assert_eq!(
+        state.desktop_notification_for_event(event).is_some(),
+        expected
+    );
+    assert_eq!(state.notification_sound_for_event(event), expected);
+}
+
+fn toggle_mentions_only(state: &mut DashboardState) {
+    state.focus_pane(FocusPane::Guilds);
+    state.navigation.guilds.list.selected = 1;
+    state.open_selected_guild_actions();
+    assert!(state.select_guild_action_row(2));
+    assert_eq!(state.activate_selected_guild_action(), None);
+}
+
+#[test]
+fn mentions_only_filters_delivery_but_keeps_unread_notifications() {
+    let mut state = all_messages_state();
+    let channel_id = Id::new(3);
+    let plain = notification_message_event(channel_id, "hello");
+    assert_message_alerts(&state, &plain, true);
+    toggle_mentions_only(&mut state);
+    assert_message_alerts(&state, &plain, false);
+    state.push_event(plain);
+    assert_eq!(
+        state.channel_unread(channel_id),
+        ChannelUnreadState::Notified(1)
+    );
+
+    let mention = |id, flags| {
+        message_create_event(MessageCreateFixture {
+            channel_id,
+            message_id: Id::new(id),
+            mentions: vec![crate::discord::MentionInfo::test(Id::new(10), "me")],
+            flags,
+            ..guild_message_create_fixture()
+        })
+    };
+    assert_message_alerts(&state, &mention(51, 0), true);
+    assert_message_alerts(&state, &mention(52, 1 << 12), false);
+}
+
+#[test]
+fn mentions_only_uses_cached_guild_and_leaves_other_servers_unchanged() {
+    let mut state = all_messages_state();
+    let cached = message_create_event(MessageCreateFixture {
+        guild_id: None,
+        channel_id: Id::new(3),
+        ..guild_message_create_fixture()
+    });
+    assert_message_alerts(&state, &cached, true);
+    toggle_mentions_only(&mut state);
+    assert_message_alerts(&state, &cached, false);
+
+    let other_message = message_create_event(MessageCreateFixture::guild_message(
+        Id::new(5),
+        Id::new(6),
+        Id::new(51),
+    ));
+    assert_message_alerts(&state, &other_message, true);
+    assert_message_alerts(&state, &cached, false);
+    toggle_mentions_only(&mut state);
+    assert_message_alerts(&state, &cached, true);
+}
+
 #[test]
 fn desktop_notification_for_event_formats_eligible_guild_message() {
-    let mut state = state_with_hidden_and_visible_channels();
+    let state = all_messages_state();
     let channel_id = Id::new(3);
-    state.push_event(user_guild_settings_init(vec![
-        GuildNotificationSettingsInfo {
-            message_notifications: Some(NotificationLevel::AllMessages),
-            ..GuildNotificationSettingsInfo::test(Some(Id::new(1)))
-        },
-    ]));
     let event = notification_message_event(channel_id, "hello from concord");
 
     let notification = state
@@ -569,14 +639,8 @@ fn active_channel_suppresses_both_desktop_notification_and_sound() {
 
 #[test]
 fn notification_sound_for_event_respects_notification_opt_out() {
-    let mut state = state_with_hidden_and_visible_channels();
+    let mut state = all_messages_state();
     let channel_id = Id::new(3);
-    state.push_event(user_guild_settings_init(vec![
-        GuildNotificationSettingsInfo {
-            message_notifications: Some(NotificationLevel::AllMessages),
-            ..GuildNotificationSettingsInfo::test(Some(Id::new(1)))
-        },
-    ]));
     state.options.notification_options.desktop_notifications = false;
     let event = notification_message_event(channel_id, "hello");
 

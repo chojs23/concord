@@ -73,16 +73,47 @@ fn guild_action_menu_lists_disabled_mark_server_read_when_guild_is_read() {
 
     assert!(state.is_guild_action_menu_active());
     let actions = state.selected_guild_action_items();
-    assert_eq!(actions.len(), 3);
+    assert_eq!(actions.len(), 4);
     assert_eq!(actions[0].kind, GuildActionKind::MarkAsRead);
     assert_eq!(actions[0].label, "Mark server as read");
     assert!(!actions[0].is_enabled());
     assert_eq!(actions[0].disabled_reason(), Some("no unread messages"));
     assert_eq!(actions[1].kind, GuildActionKind::ToggleMute);
     assert_eq!(actions[1].label, "Mute server");
-    assert_eq!(actions[2].kind, GuildActionKind::LeaveServer);
-    assert_eq!(actions[2].label, "Leave server");
+    assert_eq!(actions[2].kind, GuildActionKind::ToggleMentionsOnly);
+    assert_eq!(actions[2].label, "Notify only on mentions");
+    assert_eq!(actions[3].kind, GuildActionKind::LeaveServer);
+    assert_eq!(actions[3].label, "Leave server");
     assert_eq!(state.activate_selected_guild_action(), None);
+}
+
+#[test]
+fn mentions_only_shortcut_saves_the_highlighted_server() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+    let mut state = state_with_two_guilds();
+    state.activate_guild(ActiveGuildScope::Guild(Id::new(1)));
+    state.focus_pane(FocusPane::Guilds);
+    state.navigation.guilds.list.selected = 2;
+    state.open_focused_pane_actions();
+    let key = KeyEvent::new(KeyCode::Char('o'), KeyModifiers::NONE);
+    assert_eq!(crate::tui::input::handle_key(&mut state, key), None);
+    assert!(!state.is_guild_action_menu_active());
+    assert_eq!(state.selected_guild_id(), Some(Id::new(1)));
+    let saved = state.take_options_save_request().expect("save toggle");
+    assert_eq!(
+        saved.notifications.mentions_only_guilds,
+        [Id::new(2)].into()
+    );
+
+    state.open_focused_pane_actions();
+    assert_eq!(
+        state.selected_guild_action_items()[2].label,
+        "Use Discord notification settings"
+    );
+    assert_eq!(crate::tui::input::handle_key(&mut state, key), None);
+    let saved = state.take_options_save_request().expect("save reset");
+    assert!(saved.notifications.mentions_only_guilds.is_empty());
 }
 
 #[test]
@@ -393,7 +424,7 @@ fn guild_action_menu_leave_server_opens_confirmation() {
     state.focus_pane(FocusPane::Guilds);
     state.move_down();
     state.open_selected_guild_actions();
-    state.select_guild_action_row(2);
+    state.select_guild_action_row(3);
 
     assert_eq!(state.activate_selected_guild_action(), None);
 

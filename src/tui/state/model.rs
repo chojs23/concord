@@ -482,6 +482,7 @@ pub enum GuildActionKind {
     NoActionsYet,
     MarkAsRead,
     ToggleMute,
+    ToggleMentionsOnly,
     LeaveServer,
     FolderSettings,
 }

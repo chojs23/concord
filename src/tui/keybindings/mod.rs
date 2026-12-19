@@ -826,6 +826,7 @@ impl GuildActionKind {
         match name {
             "MarkAsRead" => Some(Self::MarkAsRead),
             "ToggleMute" => Some(Self::ToggleMute),
+            "ToggleMentionsOnly" => Some(Self::ToggleMentionsOnly),
             "LeaveServer" => Some(Self::LeaveServer),
             "FolderSettings" => Some(Self::FolderSettings),
             _ => None,
@@ -837,6 +838,7 @@ impl GuildActionKind {
             Self::NoActionsYet => "NoActionsYet",
             Self::MarkAsRead => "MarkAsRead",
             Self::ToggleMute => "ToggleMute",
+            Self::ToggleMentionsOnly => "ToggleMentionsOnly",
             Self::LeaveServer => "LeaveServer",
             Self::FolderSettings => "FolderSettings",
         }

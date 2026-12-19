@@ -313,8 +313,19 @@ impl DiscordState {
     }
 
     pub fn message_event_triggers_notification(&self, event: &AppEvent) -> bool {
+        self.message_event_notification_kind(event).is_audible()
+    }
+
+    pub(crate) fn message_event_is_audible_mention(&self, event: &AppEvent) -> bool {
+        matches!(
+            self.message_event_notification_kind(event),
+            MessageNotificationKind::Mention { audible: true }
+        )
+    }
+
+    fn message_event_notification_kind(&self, event: &AppEvent) -> MessageNotificationKind {
         let AppEvent::MessageCreate { message } = event else {
-            return false;
+            return MessageNotificationKind::None;
         };
 
         let guild_id = message
@@ -331,7 +342,6 @@ impl DiscordState {
             flags: message.flags,
             message_kind: message.message_kind,
         })
-        .is_audible()
     }
 
     pub(in crate::discord) fn upsert_notification_settings(
