@@ -4,7 +4,10 @@
 use unicode_width::UnicodeWidthStr;
 
 use crate::Result;
-use crate::discord::ReactionEmoji;
+use crate::discord::{
+    ReactionEmoji,
+    ids::{Id, marker::GuildMarker},
+};
 
 use super::{
     AppOptions, BorderShape, BorderSurface, HighlightGroup, HighlightLinkOptions, IconSet,
@@ -15,8 +18,9 @@ use super::{
 /// is skipped (its field falls back to default) instead of discarding the whole
 /// file. Only real syntax errors fail.
 pub(super) fn parse_app_options(content: &str) -> Result<(AppOptions, Vec<String>)> {
-    let root: toml::Table = toml::from_str(content)?;
+    let mut root: toml::Table = toml::from_str(content)?;
     let mut warnings = Vec::new();
+    retain_valid_mentions_only_guilds(&mut root, &mut warnings);
 
     let options = AppOptions {
         display: section(&root, "display", &mut warnings),
@@ -36,6 +40,31 @@ pub(super) fn parse_app_options(content: &str) -> Result<(AppOptions, Vec<String
     };
 
     Ok((options, warnings))
+}
+
+/// `section` drops a whole field when any part of it is invalid. For this list
+/// that would also delete the valid server IDs from disk on the next save, so
+/// only the bad entries are removed here.
+fn retain_valid_mentions_only_guilds(root: &mut toml::Table, warnings: &mut Vec<String>) {
+    let Some(guilds) = root
+        .get_mut("notifications")
+        .and_then(|section| section.get_mut("mentions_only_guilds"))
+        .and_then(toml::Value::as_array_mut)
+    else {
+        return;
+    };
+
+    let mut index = 0;
+    guilds.retain(|value| {
+        let valid = value.clone().try_into::<Id<GuildMarker>>().is_ok();
+        if !valid {
+            warnings.push(format!(
+                "[notifications] mentions_only_guilds[{index}] = {value} is not a valid server ID and was ignored"
+            ));
+        }
+        index += 1;
+        valid
+    });
 }
 
 fn normalize_reaction_options(

@@ -78,6 +78,15 @@ impl<'de, T> Deserialize<'de> for Id<T> {
                 Id::new_checked(value).ok_or_else(|| E::custom("Discord snowflake id was zero"))
             }
 
+            // TOML has only signed integers, so unquoted IDs in config files arrive here.
+            fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E>
+            where
+                E: de::Error,
+            {
+                let value = u64::try_from(value).map_err(E::custom)?;
+                self.visit_u64(value)
+            }
+
             fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
             where
                 E: de::Error,

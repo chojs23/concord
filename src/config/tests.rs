@@ -26,6 +26,24 @@ fn mentions_only_guilds_default_to_empty_and_are_omitted_when_empty() {
 }
 
 #[test]
+fn mentions_only_guilds_keep_valid_ids_next_to_an_invalid_entry() {
+    let (options, warnings) =
+        parse_app_options("[notifications]\nmentions_only_guilds = [\"123\", \"oops\", 456]\n")
+            .expect("config should load");
+
+    assert_eq!(
+        options.notifications.mentions_only_guilds,
+        [123, 456].map(crate::discord::ids::Id::new).into()
+    );
+    assert_eq!(
+        warnings,
+        [
+            "[notifications] mentions_only_guilds[1] = \"oops\" is not a valid server ID and was ignored"
+        ]
+    );
+}
+
+#[test]
 fn display_options_default_to_all_media_enabled() {
     let options = DisplayOptions::default();
 
