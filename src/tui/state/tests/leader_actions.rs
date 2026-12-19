@@ -96,7 +96,7 @@ fn mentions_only_shortcut_saves_the_highlighted_server() {
     state.focus_pane(FocusPane::Guilds);
     state.navigation.guilds.list.selected = 2;
     state.open_focused_pane_actions();
-    let key = KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE);
+    let key = KeyEvent::new(KeyCode::Char('o'), KeyModifiers::NONE);
     assert_eq!(crate::tui::input::handle_key(&mut state, key), None);
     assert!(!state.is_guild_action_menu_active());
     assert_eq!(state.selected_guild_id(), Some(Id::new(1)));

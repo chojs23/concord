@@ -353,7 +353,7 @@ Press `Space`, `a` to open actions for the focused pane. The menu shows the
 available shortcuts and dims actions that do not apply to the current
 selection.
 
-Highlight a server and press `Space`, `a`, `n` to **Notify only on mentions**.
+Highlight a server and press `Space`, `a`, `o` to **Notify only on mentions**.
 Concord limits desktop alerts and message sounds to mentions allowed by Discord.
 Unread badges, DMs, voice sounds and other Discord clients are unchanged.
 Concord saves the server ID in `mentions_only_guilds` under `[notifications]`
@@ -705,7 +705,7 @@ MarkAllRead = "a"
 [keymap.guild_actions]
 MarkAsRead = "m"
 ToggleMute = "u"
-ToggleMentionsOnly = "n"
+ToggleMentionsOnly = "o"
 LeaveServer = "l"
 FolderSettings = "r"
 
