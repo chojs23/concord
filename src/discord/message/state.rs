@@ -262,6 +262,19 @@ impl MessageState {
             .or_else(|| MessageComponentInfo::text_display_content(&self.components))
     }
 
+    /// Whether the mention list contains the author this message replies to,
+    /// or `None` when there is no reply with a known author. Discord reports an
+    /// enabled reply ping that way; an explicit mention of the same author in
+    /// the body is indistinguishable from it in the received data.
+    pub(crate) fn replied_author_is_mentioned(&self) -> Option<bool> {
+        let author_id = self.reply.as_ref()?.author_id?;
+        Some(
+            self.mentions
+                .iter()
+                .any(|mention| mention.user_id == author_id),
+        )
+    }
+
     pub fn capabilities(&self) -> MessageCapabilities {
         let mut capabilities = MessageCapabilities {
             is_reply: self.reply.is_some(),

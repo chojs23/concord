@@ -426,7 +426,7 @@ pub(in crate::tui) fn format_message_content_sections_with_loaded_custom_emoji_u
     }
 
     if let Some(line) = message.reply.as_ref().map(|reply| {
-        let author_is_mentioned = reply_author_is_mentioned(message, reply);
+        let author_is_mentioned = message.replied_author_is_mentioned().unwrap_or(false);
         format_reply_line(reply, message.guild_id, author_is_mentioned, state, width)
     }) {
         lines.push(line);
@@ -1016,19 +1016,6 @@ pub(in crate::tui) fn prefix_message_content_line_with_style(
         patch_base: false,
     });
     line
-}
-
-/// Whether the enclosing message's mention list contains the referenced
-/// author. Discord reports an enabled reply ping that way; an explicit
-/// mention of the same author in the reply body is indistinguishable from
-/// it in the received data.
-fn reply_author_is_mentioned(message: &MessageState, reply: &ReplyInfo) -> bool {
-    reply.author_id.is_some_and(|author_id| {
-        message
-            .mentions
-            .iter()
-            .any(|mention| mention.user_id == author_id)
-    })
 }
 
 fn format_reply_line(

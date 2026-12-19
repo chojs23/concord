@@ -18,7 +18,11 @@ use crate::{
 use super::{DiscordRest, clone_array, extra_fields, rest_error_kind};
 
 pub(in crate::discord) enum MessageEditRequest<'a> {
-    Content(&'a str),
+    Content {
+        content: &'a str,
+        /// Current reply ping state, or `None` when the message is not a reply.
+        mention_replied_author: Option<bool>,
+    },
     Flags(u64),
 }
 
@@ -482,16 +486,20 @@ fn message_request_body_with_nonce(
     });
     if let Some(reply) = reply_to {
         body["message_reference"] = json!({ "message_id": reply.message_id.to_string() });
-        // `parse` must be spelled out here: without it, dropping the reply ping
-        // would also silence every in-content mention.
         if !reply.mention_author {
-            body["allowed_mentions"] = json!({
-                "parse": ["users", "roles", "everyone"],
-                "replied_user": false,
-            });
+            body["allowed_mentions"] = reply_allowed_mentions(false);
         }
     }
     body
+}
+
+/// `parse` must be spelled out here: without it, setting the reply ping would
+/// also silence every in-content mention.
+fn reply_allowed_mentions(mention_replied_author: bool) -> Value {
+    json!({
+        "parse": ["users", "roles", "everyone"],
+        "replied_user": mention_replied_author,
+    })
 }
 
 pub(super) fn edit_message_request_body(
@@ -499,9 +507,18 @@ pub(super) fn edit_message_request_body(
     max_content_chars: usize,
 ) -> Result<(Value, &'static str)> {
     match request {
-        MessageEditRequest::Content(content) => {
+        MessageEditRequest::Content {
+            content,
+            mention_replied_author,
+        } => {
             validate_message_content(content, max_content_chars)?;
-            Ok((json!({ "content": content }), "edit message"))
+            let mut body = json!({ "content": content });
+            // Discord rebuilds `mentions` on every content edit and ignores the
+            // ping setting the reply was sent with, so it must be sent again.
+            if let Some(mention_replied_author) = mention_replied_author {
+                body["allowed_mentions"] = reply_allowed_mentions(mention_replied_author);
+            }
+            Ok((body, "edit message"))
         }
         MessageEditRequest::Flags(flags) => Ok((json!({ "flags": flags }), "update message flags")),
     }
