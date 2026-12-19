@@ -6380,7 +6380,7 @@ dependencies = [
 [[package]]
 name = "thorvg-sys"
 version = "0.4.0+thorvg-1.1.2"
-source = "git+https://github.com/chojs23/thorvg-rs.git?rev=c1d75dcdbc8cf4c76c1d7db76f3f37f3fb2193b6#c1d75dcdbc8cf4c76c1d7db76f3f37f3fb2193b6"
+source = "git+https://github.com/goyox86/thorvg-rs.git?rev=3be85be774d23840a9b6565d8de9575846d95ab8#3be85be774d23840a9b6565d8de9575846d95ab8"
 dependencies = [
  "bindgen 0.71.1",
  "cc",
