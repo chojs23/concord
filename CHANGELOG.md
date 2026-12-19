@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.8.0] - 2026-12-19
+
+### Bug Fixes
+
+- _(ci)_ Stop building LLVM from source on Intel macOS by @chojs23
+- _(release)_ Stop installing Homebrew LLVM for macOS builds by @chojs23
+
+### Features
+
+- _(tui)_ Reopen the last server on launch (#459) in [#459](https://github.com/chojs23/concord/pull/459) by @chojs23
+- _(tui)_ Add mentions-only alerts to server actions (#455) in [#455](https://github.com/chojs23/concord/pull/455) by @mvanhorn
+- Show @ on reply previews when the author is mentioned (#452) in [#452](https://github.com/chojs23/concord/pull/452) by @mvanhorn
+
+### Miscellaneous Tasks
+
+- _(deps)_ Pin rustls to 0.23.46 (advisory fixes without the deprecated ring provider) (#453) in [#453](https://github.com/chojs23/concord/pull/453) by @webxed
+- _(deps)_ Use upstream `thorvg-sys` with merged ARM ABI fix by @chojs23
+- _(deps)_ Update crates and adapt to new APIs by @chojs23
+
+### New Contributors
+
+- @webxed made their first contribution in [#453](https://github.com/chojs23/concord/pull/453)
+
 ## [2.7.4] - 2026-11-26
 
 ### Bug Fixes
