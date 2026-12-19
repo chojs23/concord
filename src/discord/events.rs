@@ -1890,8 +1890,6 @@ impl AppEventKind {
 
             AppEventKind::GuildDelete
             | AppEventKind::ChannelDelete
-            | AppEventKind::ReadySnapshotComplete
-            | AppEventKind::ReadySupplementalComplete
             | AppEventKind::GuildMemberListUpdate
             | AppEventKind::GuildMembersChunk
             | AppEventKind::GuildMemberAdd
@@ -1907,6 +1905,12 @@ impl AppEventKind {
             | AppEventKind::TypingStart
             | AppEventKind::ReadyUserDirectory => {
                 AppEventMetadata::mutating(SnapshotAreas::navigation_and_message())
+            }
+
+            // The TUI waits for these to reopen the last server, because the
+            // guilds and channels of READY arrive as separate events.
+            AppEventKind::ReadySnapshotComplete | AppEventKind::ReadySupplementalComplete => {
+                AppEventMetadata::mutating_effect(SnapshotAreas::navigation_and_message())
             }
 
             AppEventKind::RelationshipUpsert | AppEventKind::RelationshipRemove => {

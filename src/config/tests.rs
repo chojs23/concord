@@ -5,10 +5,10 @@ use tempfile::TempDir;
 use super::{
     AnimatePreviews, AppOptions, BorderShape, BorderSurface, ComposerOptions, CredentialOptions,
     CredentialStoreMode, DisplayOptions, HighlightGroup, IconSet, ImagePreviewQualityPreset,
-    ImageProtocolPreference, KeymapBinding, KeymapOptions, NotificationOptions, PresenceOptions,
-    SafetyOptions, ThemeOptions, TranslationOptions, TranslationProviderKind, UpdateOptions,
-    VoiceOptions, load_keymap_options_from_path, load_options_from_path, parse_app_options,
-    parse_theme_options, save_options_to_path,
+    ImageProtocolPreference, KeymapBinding, KeymapOptions, LastOpenedServer, NotificationOptions,
+    PresenceOptions, SafetyOptions, ThemeOptions, TranslationOptions, TranslationProviderKind,
+    UiStateOptions, UpdateOptions, VoiceOptions, load_keymap_options_from_path,
+    load_options_from_path, parse_app_options, parse_theme_options, save_options_to_path,
 };
 use crate::discord::{
     MicrophoneBufferMs, MicrophoneSensitivityDb, ReactionEmoji, VoiceParticipantVolumePercent,
@@ -606,6 +606,28 @@ muted = true
         "persisted volume is clamped at the domain boundary"
     );
     assert!(option.settings.muted);
+}
+
+#[test]
+fn ui_state_keeps_the_last_opened_server_across_a_save_and_load() {
+    let temp = TempDir::new().expect("temp dir should be created");
+    let path = temp.path().join("state.toml");
+
+    for server in [
+        LastOpenedServer::DirectMessages,
+        LastOpenedServer::Server(crate::discord::ids::Id::new(42)),
+    ] {
+        let options = UiStateOptions {
+            last_opened_server: Some(server),
+            ..UiStateOptions::default()
+        };
+        super::save_ui_state_options_to_path(&path, &options).expect("UI state should save");
+        let (loaded, warnings) =
+            super::load_ui_state_options_from_path(&path).expect("UI state should load");
+
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(loaded, options);
+    }
 }
 
 #[test]
