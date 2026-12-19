@@ -316,11 +316,33 @@ impl VoiceDaveState {
                 let Some((transition_id, commit)) = split_transition_payload(frame.payload) else {
                     return Err("DAVE commit transition payload is too short".to_owned());
                 };
-                match self
-                    .transition_session_mut(transition_id)?
+                let session = self.transition_session_mut(transition_id)?;
+                let result = session
                     .process_commit(commit)
-                {
-                    Ok(()) => {
+                    .map_err(|error| error.to_string())
+                    .and_then(|accepted| {
+                        if accepted {
+                            prepare_session_transition(session, transition_id)?;
+                        }
+                        Ok(accepted)
+                    });
+                match result {
+                    Ok(false) => {
+                        // An ignored commit belongs to another member's transition, so
+                        // the prepared session must stay free to adopt its own welcome.
+                        if let Some(pending) = self
+                            .pending_session
+                            .as_mut()
+                            .filter(|pending| pending.transition_id == Some(transition_id))
+                        {
+                            pending.transition_id = None;
+                        }
+                        logging::debug(
+                            "voice",
+                            format!("DAVE commit ignored: transition_id={transition_id}"),
+                        );
+                    }
+                    Ok(true) => {
                         logging::debug(
                             "voice",
                             format!("DAVE commit processed: transition_id={transition_id}"),
@@ -339,10 +361,12 @@ impl VoiceDaveState {
                 let Some((transition_id, welcome)) = split_transition_payload(frame.payload) else {
                     return Err("DAVE welcome payload is too short".to_owned());
                 };
-                match self
-                    .transition_session_mut(transition_id)?
-                    .process_welcome(welcome)
-                {
+                let session = self.transition_session_mut(transition_id)?;
+                let result = session
+                    .process_welcome(welcome, None)
+                    .map_err(|error| error.to_string())
+                    .and_then(|()| prepare_session_transition(session, transition_id));
+                match result {
                     Ok(()) => {
                         logging::debug(
                             "voice",
@@ -456,6 +480,7 @@ impl VoiceDaveState {
                 );
                 return Ok(());
             }
+            execute_session_transition(&mut pending.session, transition_id)?;
 
             let pending = self
                 .pending_session
@@ -489,6 +514,7 @@ impl VoiceDaveState {
         } else {
             self.protocol_version = NonZeroU16::new(protocol_version);
             if let Some(session) = self.session.as_mut() {
+                execute_session_transition(session, transition_id)?;
                 session.set_passthrough_mode(true, Some(10));
             }
         }
@@ -689,7 +715,7 @@ impl VoiceDaveState {
                 VoiceOutboundSendBlockReason::DaveOutboundMissingSession,
             );
         };
-        if !session.is_ready() {
+        if !session.can_encrypt() {
             return VoiceDaveOutboundPayload::Blocked(
                 VoiceOutboundSendBlockReason::DaveOutboundNotReady,
             );
@@ -711,7 +737,7 @@ impl VoiceDaveState {
                 VoiceOutboundSendBlockReason::DaveOutboundMissingSession,
             );
         };
-        if !session.is_ready() {
+        if !session.can_encrypt() {
             return VoiceDaveOutboundPayload::Blocked(
                 VoiceOutboundSendBlockReason::DaveOutboundNotReady,
             );
@@ -734,6 +760,20 @@ impl VoiceDaveState {
             self.known_user_ids.insert(user_id);
         }
     }
+}
+
+fn prepare_session_transition(session: &mut DaveSession, transition_id: u16) -> Result<(), String> {
+    let protocol_version = session.protocol_version().get();
+    session
+        .prepare_transition(transition_id, protocol_version)
+        .map_err(|error| format!("prepare transition failed: {error}"))
+}
+
+fn execute_session_transition(session: &mut DaveSession, transition_id: u16) -> Result<(), String> {
+    session
+        .execute_transition(transition_id)
+        .map(|_| ())
+        .map_err(|error| format!("DAVE execute transition failed: {error}"))
 }
 
 fn stream_dave_group_id(rtc_server_id: &str) -> Result<u64, String> {

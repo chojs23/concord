@@ -285,7 +285,7 @@ fn modifier_flags(modifiers: Modifiers) -> u64 {
     if modifiers.contains(Modifiers::ALT) {
         flags |= ALT_FLAG;
     }
-    if modifiers.intersects(Modifiers::SUPER | Modifiers::META) {
+    if modifiers.contains(Modifiers::META) {
         flags |= COMMAND_FLAG;
     }
     flags

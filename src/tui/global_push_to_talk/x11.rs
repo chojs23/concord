@@ -204,7 +204,7 @@ fn modifier_mask(modifiers: Modifiers) -> KeyButMask {
     if modifiers.contains(Modifiers::ALT) {
         mask |= KeyButMask::MOD1;
     }
-    if modifiers.intersects(Modifiers::SUPER | Modifiers::META) {
+    if modifiers.contains(Modifiers::META) {
         mask |= KeyButMask::MOD4;
     }
     mask

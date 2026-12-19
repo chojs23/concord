@@ -5,8 +5,8 @@ use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
 };
 use futures::{SinkExt, StreamExt};
-use rand::rngs::OsRng;
-use rsa::{Oaep, RsaPrivateKey, RsaPublicKey, pkcs8::EncodePublicKey};
+use rand::rngs::SysRng;
+use rsa::{Oaep, PrivateKey, PublicKey, pkcs8::EncodePublicKey};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -125,7 +125,7 @@ async fn run_connection(
     let _ = tx
         .send(QrEvent::Status("Generating RSA-2048 key pair...".into()))
         .await;
-    let key_task = tokio::task::spawn_blocking(|| RsaPrivateKey::new(&mut OsRng, 2048));
+    let key_task = tokio::task::spawn_blocking(|| PrivateKey::new(&mut SysRng, 2048));
 
     let hello_text = read_text(&mut reader).await?;
     let hello: Value = serde_json::from_str(&hello_text).map_err(err)?;
@@ -139,7 +139,7 @@ async fn run_connection(
     let heartbeat_interval = Duration::from_millis(heartbeat_ms);
 
     let private_key = key_task.await.map_err(err)?.map_err(err)?;
-    let public_key = RsaPublicKey::from(&private_key);
+    let public_key = PublicKey::from(&private_key);
     let spki = public_key.to_public_key_der().map_err(err)?;
     let encoded_public = STANDARD.encode(spki.as_bytes());
     let expected_fingerprint = URL_SAFE_NO_PAD.encode(Sha256::digest(spki.as_bytes()));
@@ -201,7 +201,7 @@ async fn run_connection(
                             .ok_or("missing encrypted_nonce")?;
                         let encrypted = STANDARD.decode(encrypted_b64).map_err(err)?;
                         let decrypted = private_key
-                            .decrypt(Oaep::new::<Sha256>(), &encrypted)
+                            .decrypt(Oaep::<Sha256>::new(), &encrypted)
                             .map_err(err)?;
                         let proof = URL_SAFE_NO_PAD.encode(&decrypted);
                         send_op(
@@ -235,7 +235,7 @@ async fn run_connection(
                             .ok_or("missing encrypted_user_payload")?;
                         let encrypted = STANDARD.decode(payload_b64).map_err(err)?;
                         let decrypted = private_key
-                            .decrypt(Oaep::new::<Sha256>(), &encrypted)
+                            .decrypt(Oaep::<Sha256>::new(), &encrypted)
                             .map_err(err)?;
                         let payload = String::from_utf8(decrypted).map_err(err)?;
                         let parts: Vec<&str> = payload.splitn(4, ':').collect();
@@ -357,7 +357,7 @@ fn build_qr_bitmap(content: &str) -> Result<Vec<Vec<bool>>, String> {
 
 async fn exchange_ticket(
     ticket: &str,
-    private_key: &RsaPrivateKey,
+    private_key: &PrivateKey,
     remote_fingerprint: Option<&str>,
     auth_session: &DiscordAuthSession,
 ) -> Result<String, String> {
@@ -375,7 +375,7 @@ async fn exchange_ticket(
 
     let encrypted = STANDARD.decode(&response.encrypted_token).map_err(err)?;
     let decrypted = private_key
-        .decrypt(Oaep::new::<Sha256>(), &encrypted)
+        .decrypt(Oaep::<Sha256>::new(), &encrypted)
         .map_err(err)?;
     String::from_utf8(decrypted).map_err(err)
 }

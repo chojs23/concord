@@ -102,7 +102,7 @@ fn run_capture(
     let desired_format = WaveFormat::new(
         32,
         32,
-        &SampleType::Float,
+        SampleType::Float,
         SYSTEM_AUDIO_SAMPLE_RATE as usize,
         SYSTEM_AUDIO_CHANNELS as usize,
         None,
@@ -115,11 +115,12 @@ fn run_capture(
         audio_client
             .initialize_client(
                 &desired_format,
-                &Direction::Capture,
-                &StreamMode::EventsShared {
+                Direction::Capture,
+                StreamMode::EventsShared {
                     autoconvert: true,
                     buffer_duration_hns: 0,
                 },
+                None,
             )
             .map_err(|error| format!("WASAPI process loopback initialization failed: {error}"))?;
         let event = audio_client

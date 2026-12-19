@@ -26,7 +26,7 @@ cpal = { version = "0.18.2", optional = true, features = [
   "pulseaudio",
   "realtime",
 ] }
-davey = "0.1.4"
+davey = "0.2.1"
 dirs = "7.0.0"
 emojis = "0.9.0"
 flate2 = "1.1.5"
@@ -35,14 +35,14 @@ image = "0.25.10"
 keyring = { version = "4.2.0", default-features = false, features = ["v1"] }
 mime_guess = "2.0"
 notify-rust = "4"
-qrcode = { version = "0.14", default-features = false }
-rand = "0.8"
+qrcode = { version = "0.15", default-features = false }
+rand = "0.10"
 ratatui = "0.30.2"
-ratatui-image = { version = "11.0.8", default-features = false, features = [
+ratatui-image = { version = "12.0.0", default-features = false, features = [
   "crossterm",
   "image-defaults",
 ] }
-rsa = "0.9"
+rsa = "0.10"
 rustls = { version = "0.23.39", default-features = false, features = [
   "ring",
   "std",
@@ -50,7 +50,7 @@ rustls = { version = "0.23.39", default-features = false, features = [
 rustls-platform-verifier = "0.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 socket2 = "0.6.3"
 thiserror = "2.0.18"
 tokio = { version = "1.52.1", features = [
@@ -84,7 +84,7 @@ interprocess = { version = "2.4.2", features = ["tokio"] }
 sys-locale = "0.3.2"
 iana-time-zone = "0.1.65"
 nnnoiseless = { version = "0.5.2", default-features = false, optional = true }
-global-hotkey = { version = "0.8.0", optional = true }
+global-hotkey = { version = "0.11.0", optional = true }
 openh264 = { version = "0.9.7", optional = true }
 fast_image_resize = { version = "6.1.0", features = [
   "only_u8x4",
@@ -94,7 +94,7 @@ thorvg = { version = "0.6.0", default-features = false, features = [
   "vendored",
   "lottie",
 ] }
-wreq = { version = "=0.16.3", default-features = false, features = [
+wreq = { version = "=0.16.5", default-features = false, features = [
   "tokio-rt",
   "cookies",
   "json",
@@ -108,7 +108,7 @@ wreq = { version = "=0.16.3", default-features = false, features = [
   "system-proxy",
   "stream",
 ] }
-wreq-util = { version = "=0.2.0", default-features = false, features = [
+wreq-util = { version = "=0.2.1", default-features = false, features = [
   "emulation",
 ] }
 rustls-native-certs = "0.8.5"
@@ -162,7 +162,7 @@ opus = { version = "1.6.1", package = "opusic-c" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 alsa = { version = "0.11", optional = true }
-ashpd = { version = "0.13.13", default-features = false, features = [
+ashpd = { version = "0.14.3", default-features = false, features = [
   "tokio",
   "global_shortcuts",
   "screencast",
@@ -178,8 +178,8 @@ x11rb = { version = "0.14.0", features = ["xinput"], optional = true }
 xkeysym = { version = "0.2.1", optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-wasapi = { version = "0.24.0", optional = true }
-windows = { version = "0.62.2", features = [
+wasapi = { version = "0.28.0", optional = true }
+windows = { version = "0.101.0", features = [
   "Foundation",
   "Graphics_Capture",
   "Graphics_DirectX",
@@ -199,7 +199,7 @@ windows = { version = "0.62.2", features = [
   "Win32_System_WinRT_Graphics_Capture",
   "Win32_UI_WindowsAndMessaging",
 ], optional = true }
-windows-sys = { version = "0.61.2", features = [
+windows-sys = { version = "0.101.0", features = [
   "Win32_Foundation",
   "Win32_System_LibraryLoader",
   "Win32_System_Threading",

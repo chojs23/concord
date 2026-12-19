@@ -498,7 +498,7 @@ fn hotkey_to_xdg_trigger(hotkey: HotKey) -> Option<String> {
     if hotkey.mods.contains(Modifiers::ALT) {
         parts.push("ALT".to_owned());
     }
-    if hotkey.mods.contains(Modifiers::SUPER) {
+    if hotkey.mods.contains(Modifiers::META) {
         parts.push("LOGO".to_owned());
     }
     parts.push(xdg_key_name(hotkey.key)?.to_owned());

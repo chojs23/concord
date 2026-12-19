@@ -318,7 +318,7 @@ fn modifier_flags(modifiers: Modifiers) -> u8 {
     if modifiers.contains(Modifiers::ALT) {
         flags |= ALT_MODIFIER;
     }
-    if modifiers.intersects(Modifiers::SUPER | Modifiers::META) {
+    if modifiers.contains(Modifiers::META) {
         flags |= SUPER_MODIFIER;
     }
     flags

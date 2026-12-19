@@ -10,7 +10,6 @@ use crate::discord::ids::{
 };
 use flate2::{Decompress, FlushDecompress, Status};
 use futures::{SinkExt, StreamExt};
-use rand::Rng;
 use serde_json::{Value, json};
 use tokio::sync::{Mutex, mpsc, oneshot};
 use tokio::time::{Instant, sleep, timeout};
@@ -1061,7 +1060,7 @@ pub async fn run_gateway(
         if std::mem::take(&mut session.established) {
             backoff = RECONNECT_BASE_DELAY;
         }
-        let jitter = rand::thread_rng().gen_range(0..=backoff.as_millis() as u64);
+        let jitter = rand::random_range(0..=backoff.as_millis() as u64);
         let delay = Duration::from_millis(jitter);
         logging::debug(
             "gateway",
@@ -1237,9 +1236,9 @@ async fn connect_and_run(
     let heartbeat_ack: Arc<Mutex<HeartbeatAckState>> = Arc::default();
     let heartbeat_ack_for_task = Arc::clone(&heartbeat_ack);
     let (heartbeat_timeout_tx, mut heartbeat_timeout_rx) = mpsc::unbounded_channel();
-    let initial_jitter = Duration::from_millis(
-        rand::thread_rng().gen_range(0..=heartbeat_interval.as_millis() as u64),
-    );
+    let initial_jitter = Duration::from_millis(rand::random_range(
+        0..=heartbeat_interval.as_millis() as u64,
+    ));
     let heartbeat_task = tokio::spawn(async move {
         sleep(initial_jitter).await;
         loop {
