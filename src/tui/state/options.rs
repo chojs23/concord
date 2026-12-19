@@ -2,15 +2,15 @@ use std::collections::BTreeMap;
 
 use crate::config::{
     AnimatePreviews, AppOptions, ComposerOptions, CredentialOptions, DisplayOptions,
-    ImagePreviewQualityPreset, KeymapOptions, NotificationOptions, PresenceOptions,
-    ReactionOptions, SafetyOptions, TranslationOptions, UiStateOptions, UpdateOptions,
-    VoiceOptions, VoiceParticipantPlaybackOption,
+    ImagePreviewQualityPreset, KeymapOptions, LastOpenedServer, NotificationOptions,
+    PresenceOptions, ReactionOptions, SafetyOptions, TranslationOptions, UiStateOptions,
+    UpdateOptions, VoiceOptions, VoiceParticipantPlaybackOption,
 };
 use crate::discord::ids::{Id, marker::UserMarker};
 use crate::discord::{AppCommand, VoiceAudioSourceOptions, VoiceParticipantPlaybackSettings};
 use crate::tui::keybindings::KeyBindings;
 
-use super::{DashboardState, FocusPane, FolderKey};
+use super::{ActiveGuildScope, DashboardState, FocusPane, FolderKey};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DisplayOptionItem {
@@ -202,6 +202,11 @@ impl DashboardState {
             options.collapsed_channel_categories.into_iter().collect();
         self.navigation.channels.established_dms = options.established_dms.into_iter().collect();
         self.navigation.channels.last_opened_channel_ids = options.last_opened_channels;
+        self.navigation.guilds.last_opened = match options.last_opened_server {
+            None => ActiveGuildScope::Unset,
+            Some(LastOpenedServer::DirectMessages) => ActiveGuildScope::DirectMessages,
+            Some(LastOpenedServer::Server(guild_id)) => ActiveGuildScope::Guild(guild_id),
+        };
         self.options.voice_participant_playback = options
             .voice_participant_playback
             .into_iter()
@@ -267,6 +272,11 @@ impl DashboardState {
             collapsed_server_folder_guilds,
             established_dms,
             last_opened_channels: self.navigation.channels.last_opened_channel_ids.clone(),
+            last_opened_server: match self.navigation.guilds.last_opened {
+                ActiveGuildScope::Unset => None,
+                ActiveGuildScope::DirectMessages => Some(LastOpenedServer::DirectMessages),
+                ActiveGuildScope::Guild(guild_id) => Some(LastOpenedServer::Server(guild_id)),
+            },
             voice_participant_playback: self.voice_participant_playback_options(),
         }
     }

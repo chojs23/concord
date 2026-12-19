@@ -58,6 +58,9 @@ pub(super) struct NavigationState {
 #[derive(Debug)]
 pub(super) struct GuildPaneNavigationState {
     pub(super) active: ActiveGuildScope,
+    /// Persisted so the next launch starts here. Unlike `active`, it survives
+    /// the time before READY and a server that is temporarily missing.
+    pub(super) last_opened: ActiveGuildScope,
     pub(super) list: PaneListState,
     pub(super) filter: Option<PaneFilterState>,
     pub(super) visible: bool,
@@ -233,6 +236,7 @@ impl Default for GuildPaneNavigationState {
     fn default() -> Self {
         Self {
             active: ActiveGuildScope::Unset,
+            last_opened: ActiveGuildScope::Unset,
             // Index 0 is the virtual "Direct Messages" entry. Start on the
             // first real guild when one exists. The bounds clamp inside
             // `selected_guild()` falls back to the DM entry while the guild
