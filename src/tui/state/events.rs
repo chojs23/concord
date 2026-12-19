@@ -130,6 +130,15 @@ impl DashboardState {
         self.close_composer_for_safety_lock();
         self.refresh_event_derived_ui(&event);
         viewport.repair_after_event(self, &event);
+
+        // Opening a channel picks its own scroll position, so this has to come
+        // after the repair, which would move the viewport to the latest message.
+        if matches!(
+            event,
+            AppEvent::ReadySnapshotComplete { .. } | AppEvent::ReadySupplementalComplete { .. }
+        ) {
+            self.reopen_last_server();
+        }
     }
 
     fn apply_event_ui_effects(&mut self, event: &AppEvent) {

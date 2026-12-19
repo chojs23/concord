@@ -572,8 +572,50 @@ impl DashboardState {
         })
     }
 
+    /// Reopens the server from the previous run, with its last channel. READY
+    /// also arrives when the gateway starts a new session, so a server that is
+    /// already open stays as it is.
+    pub(super) fn reopen_last_server(&mut self) {
+        match self.navigation.guilds.active {
+            ActiveGuildScope::Unset => {
+                let scope = self.navigation.guilds.last_opened;
+                let available = match scope {
+                    ActiveGuildScope::Unset => false,
+                    ActiveGuildScope::DirectMessages => true,
+                    ActiveGuildScope::Guild(guild_id) => {
+                        self.discord.cache.guild(guild_id).is_some()
+                    }
+                };
+                if !available {
+                    return;
+                }
+                self.activate_guild(scope);
+                let row = self
+                    .guild_pane_filtered_entries()
+                    .iter()
+                    .position(|entry| self.is_active_guild_entry(entry));
+                if let Some(row) = row {
+                    self.navigation.guilds.list.selected = row;
+                    self.navigation.guilds.list.keep_selection_visible();
+                }
+                self.focus_pane(FocusPane::Channels);
+            }
+            // Discord can leave a DM out of READY and send it in
+            // READY_SUPPLEMENTAL, so the last DM may only be available now.
+            ActiveGuildScope::DirectMessages => {}
+            ActiveGuildScope::Guild(_) => return,
+        }
+        if let Some(command) = self.restore_last_opened_channel_command() {
+            self.enqueue_pending_command(command);
+        }
+    }
+
     pub(super) fn activate_guild(&mut self, scope: ActiveGuildScope) {
         self.navigation.guilds.active = scope;
+        if self.navigation.guilds.last_opened != scope {
+            self.navigation.guilds.last_opened = scope;
+            self.options.ui_state_save_pending = true;
+        }
         self.navigation.channels.list.reset_selection_and_scroll();
         self.navigation.channels.active_channel_id = None;
         self.messages.pinned_message_view_channel_id = None;

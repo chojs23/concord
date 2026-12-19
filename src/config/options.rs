@@ -697,6 +697,14 @@ pub struct VoiceParticipantPlaybackOption {
     pub settings: crate::discord::VoiceParticipantPlaybackSettings,
 }
 
+/// Server pane entry to reopen on the next launch.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum LastOpenedServer {
+    DirectMessages,
+    Server(Id<GuildMarker>),
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct UiStateOptions {
@@ -715,6 +723,11 @@ pub struct UiStateOptions {
     pub established_dms: Vec<Id<ChannelMarker>>,
     /// Last opened channel for each server and for Direct Messages.
     pub last_opened_channels: Vec<Id<ChannelMarker>>,
+    /// Stored separately from `last_opened_channels` because a server can be
+    /// opened without a channel, and a remembered thread may not be cached yet
+    /// at launch, so its server could not be looked up.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_opened_server: Option<LastOpenedServer>,
     pub voice_participant_playback: Vec<VoiceParticipantPlaybackOption>,
 }
 
@@ -732,6 +745,7 @@ impl Default for UiStateOptions {
             collapsed_server_folder_guilds: Vec::new(),
             established_dms: Vec::new(),
             last_opened_channels: Vec::new(),
+            last_opened_server: None,
             voice_participant_playback: Vec::new(),
         }
     }

@@ -681,3 +681,80 @@ fn last_opened_channels_are_saved_and_restored_on_the_next_start() {
     assert_eq!(restarted.selected_channel_id(), Some(Id::new(12)));
     assert!(command.is_some());
 }
+
+fn restart_with_saved_ui_state(state: &mut DashboardState) -> DashboardState {
+    let saved = state
+        .take_ui_state_save_request()
+        .expect("opening a server requests a ui state save");
+    let mut restarted = DashboardState::new_with_options(
+        Default::default(),
+        Default::default(),
+        Default::default(),
+        Default::default(),
+        Default::default(),
+        Default::default(),
+        saved,
+    );
+    push_test_ready(&mut restarted, Id::new(20));
+    restarted
+}
+
+#[test]
+fn launch_reopens_the_last_server_and_channel() {
+    let mut state = state_with_channel_tree();
+    push_second_test_guild(&mut state);
+    open_test_guild_with_enter(&mut state, Id::new(2));
+    select_test_channel(&mut state, Id::new(31));
+
+    let mut restarted = restart_with_saved_ui_state(&mut state);
+    restarted.push_event(guild_create_event(message_test_guild_fixture(
+        Id::new(1),
+        Id::new(20),
+        Vec::new(),
+        MESSAGE_TEST_PERMISSIONS,
+    )));
+    push_second_test_guild(&mut restarted);
+    restarted.push_event(AppEvent::ReadySnapshotComplete {
+        snapshot: Default::default(),
+    });
+
+    assert_eq!(restarted.selected_guild_id(), Some(Id::new(2)));
+    assert_eq!(restarted.selected_guild_cursor_id(), Some(Id::new(2)));
+    assert_eq!(restarted.selected_channel_id(), Some(Id::new(31)));
+    assert_eq!(restarted.focus(), FocusPane::Channels);
+    assert!(
+        restarted
+            .drain_pending_commands()
+            .contains(&AppCommand::SubscribeGuildChannel {
+                guild_id: Id::new(2),
+                channel_id: Id::new(31),
+            })
+    );
+}
+
+#[test]
+fn launch_reopens_a_last_dm_that_arrives_after_ready() {
+    let mut state = state_with_direct_message("dm");
+    select_test_channel(&mut state, Id::new(20));
+
+    let mut restarted = restart_with_saved_ui_state(&mut state);
+    restarted.push_event(AppEvent::ReadySnapshotComplete {
+        snapshot: Default::default(),
+    });
+    restarted.push_event(AppEvent::ChannelUpsert(ChannelInfo::test(
+        Id::new(20),
+        "dm",
+    )));
+    restarted.push_event(AppEvent::ReadySupplementalComplete {
+        private_channel_ids: vec![Id::new(20)],
+    });
+
+    assert_eq!(restarted.selected_channel_id(), Some(Id::new(20)));
+    assert!(
+        restarted
+            .drain_pending_commands()
+            .contains(&AppCommand::SubscribeDirectMessage {
+                channel_id: Id::new(20),
+            })
+    );
+}
