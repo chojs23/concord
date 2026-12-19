@@ -17,7 +17,7 @@ pub(super) struct BoundListener {
     #[cfg(unix)]
     _cleanup: SocketCleanup,
     #[cfg(unix)]
-    _lock: fs::File,
+    _lock: EndpointLock,
     #[cfg(test)]
     _test_directory: Option<tempfile::TempDir>,
 }
@@ -116,6 +116,18 @@ impl Drop for SocketCleanup {
         if SocketIdentity::read(&self.path).ok() == Some(self.identity) {
             let _ = fs::remove_file(&self.path);
         }
+    }
+}
+
+#[cfg(unix)]
+struct EndpointLock(fs::File);
+
+#[cfg(unix)]
+impl Drop for EndpointLock {
+    fn drop(&mut self) {
+        // A child process being spawned briefly holds a copy of this descriptor,
+        // so closing the file alone can leave the endpoint locked.
+        let _ = self.0.unlock();
     }
 }
 
@@ -241,7 +253,7 @@ async fn bind_path_owned(path: PathBuf, owner: u32) -> io::Result<BoundListener>
 }
 
 #[cfg(unix)]
-fn lock_endpoint(path: &Path, owner: u32) -> io::Result<fs::File> {
+fn lock_endpoint(path: &Path, owner: u32) -> io::Result<EndpointLock> {
     let lock = match fs::OpenOptions::new()
         .read(true)
         .write(true)
@@ -278,7 +290,7 @@ fn lock_endpoint(path: &Path, owner: u32) -> io::Result<fs::File> {
         ),
         fs::TryLockError::Error(error) => error,
     })?;
-    Ok(lock)
+    Ok(EndpointLock(lock))
 }
 
 #[cfg(windows)]
