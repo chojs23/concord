@@ -43,11 +43,11 @@ x86_64-pc-windows-msvc = "windows-2022"
 aarch64-unknown-linux-gnu = "ubuntu-24.04-arm"
 x86_64-unknown-linux-gnu = "ubuntu-24.04"
 
+# Homebrew no longer builds bottles for Intel macOS, so installing or upgrading
+# a formula can compile it from source for hours. CMake and pkg-config come with
+# the runner images, and libclang comes with Xcode.
 [dist.dependencies.homebrew]
-cmake = { stage = ["build"] }
-llvm = { stage = ["build"] }
 nasm = { stage = ["build"], targets = ["x86_64-apple-darwin"] }
-pkg-config = { stage = ["build"] }
 alsa-lib = { stage = [
   "run",
 ], targets = [

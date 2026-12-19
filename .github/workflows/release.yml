@@ -171,8 +171,10 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          brew_prefix=$(brew --prefix)
-          echo "LIBCLANG_PATH=$brew_prefix/opt/llvm/lib" >> "$GITHUB_ENV"
+          toolchain_bin=$(dirname "$(xcrun --find clang)")
+          libclang_path="${toolchain_bin%/bin}/lib"
+          test -f "$libclang_path/libclang.dylib"
+          echo "LIBCLANG_PATH=$libclang_path" >> "$GITHUB_ENV"
 
       - name: Configure Windows libclang
         if: runner.os == 'Windows'
