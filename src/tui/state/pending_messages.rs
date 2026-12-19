@@ -5,8 +5,8 @@ use crate::discord::ids::{
     marker::{AttachmentMarker, ChannelMarker, MessageMarker},
 };
 use crate::discord::{
-    AttachmentInfo, MessageAttachmentUpload, MessageReferenceInfo, MessageState, ReplyInfo,
-    ReplyReference,
+    AttachmentInfo, MentionInfo, MessageAttachmentUpload, MessageReferenceInfo, MessageState,
+    ReplyInfo, ReplyReference,
 };
 
 use super::{DashboardState, MessagePaneSource};
@@ -78,18 +78,31 @@ impl DashboardState {
             .rev()
             .find(|message| message.author_id == author_id)
             .and_then(|message| message.author_avatar_url.clone());
-        let reply = reply_to.and_then(|reference| {
+        let reply_target = reply_to.and_then(|reference| {
             confirmed_messages
                 .iter()
                 .find(|message| message.id == reference.message_id)
-                .map(|message| ReplyInfo {
-                    author_id: Some(message.author_id),
-                    author: message.author.clone(),
-                    content: message.content.clone(),
-                    stickers: message.stickers.clone(),
-                    mentions: message.mentions.clone(),
-                })
         });
+        let reply = reply_target.map(|message| ReplyInfo {
+            author_id: Some(message.author_id),
+            author: message.author.clone(),
+            content: message.content.clone(),
+            stickers: message.stickers.clone(),
+            mentions: message.mentions.clone(),
+        });
+        // Discord reports a reply ping by listing the replied-to author in
+        // `mentions`. Do the same here so the reply preview shows the ping
+        // state before Discord confirms the message.
+        let mentions = reply_to
+            .filter(|reference| reference.mention_author)
+            .and(reply_target)
+            .map(|message| MentionInfo {
+                user_id: message.author_id,
+                guild_nick: None,
+                display_name: message.author.clone(),
+            })
+            .into_iter()
+            .collect();
         let reference = reply_to.map(|reply| MessageReferenceInfo {
             guild_id,
             channel_id: Some(channel_id),
@@ -125,6 +138,7 @@ impl DashboardState {
             content: (!content.is_empty()).then(|| content.to_owned()),
             reference,
             reply,
+            mentions,
             attachments,
             ..MessageState::default()
         });

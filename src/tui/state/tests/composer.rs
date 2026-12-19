@@ -1803,6 +1803,23 @@ fn submitted_message_stays_pending_until_discord_confirms_or_rejects_it() {
 }
 
 #[test]
+fn pending_reply_preview_marks_the_pinged_author() {
+    let mut state = state_with_writable_channel();
+    state.push_event(message_create_event(guild_text_message(10, "original")));
+    state.focus_pane(FocusPane::Messages);
+    state.activate_message_action_kind(MessageActionKind::Reply);
+    state.push_composer_char('x');
+    assert!(state.submit_composer().is_some());
+
+    let messages = state.messages();
+    let pending = messages.last().expect("reply should be pending");
+    assert!(state.message_is_pending(pending));
+    let (lines, _) =
+        crate::tui::message::format::format_message_content_sections(pending, &state, 200);
+    assert_eq!(lines[0].text, "╭─ @neo : original");
+}
+
+#[test]
 fn rapid_sends_keep_submission_order_as_pending_messages_confirm() {
     let mut state = state_with_writable_channel();
     state.push_event(message_create_event(guild_text_message(10, "1")));
