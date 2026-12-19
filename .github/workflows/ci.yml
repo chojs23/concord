@@ -162,12 +162,16 @@ jobs:
           - name: Windows
             os: windows-2022
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
+      # Homebrew no longer builds bottles for Intel macOS, so installing or
+      # upgrading a formula can compile it from source for hours. CMake and
+      # pkg-config come with the runner image, and libclang comes with Xcode.
       - name: install macOS native dependencies
         if: runner.os == 'macOS'
-        run: brew install cmake llvm nasm pkg-config
+        run: brew install nasm
 
       - name: install Windows native dependencies
         if: runner.os == 'Windows'
@@ -177,8 +181,10 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          brew_prefix=$(brew --prefix)
-          echo "LIBCLANG_PATH=$brew_prefix/opt/llvm/lib" >> "$GITHUB_ENV"
+          toolchain_bin=$(dirname "$(xcrun --find clang)")
+          libclang_path="${toolchain_bin%/bin}/lib"
+          test -f "$libclang_path/libclang.dylib"
+          echo "LIBCLANG_PATH=$libclang_path" >> "$GITHUB_ENV"
 
       - name: Configure Windows libclang
         if: runner.os == 'Windows'
