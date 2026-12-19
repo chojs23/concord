@@ -501,6 +501,7 @@ impl DiscordClient {
         scope: VoiceScope,
         channel_id: Id<ChannelMarker>,
         target: StreamCaptureTarget,
+        share_audio: bool,
     ) -> std::result::Result<(), String> {
         voice::ensure_stream_broadcast_available()?;
         let state = self.read_state();
@@ -526,6 +527,7 @@ impl DiscordClient {
             scope,
             channel_id,
             target,
+            share_audio,
         };
         self.voice_events_tx
             .send(VoiceRuntimeEvent::BroadcastStreamRequested(request))
