@@ -172,22 +172,22 @@ impl PaneListState {
     }
 
     fn move_down(&mut self, len: usize) {
-        move_index_down(&mut self.selected, len);
+        move_index_down(&mut self.selected, len, true);
         self.keep_selection_visible();
     }
 
-    fn move_up(&mut self) {
-        move_index_up(&mut self.selected);
+    fn move_up(&mut self, len: usize) {
+        move_index_up(&mut self.selected, len, true);
         self.keep_selection_visible();
     }
 
     fn move_down_by(&mut self, len: usize, distance: usize) {
-        move_index_down_by(&mut self.selected, len, distance);
+        move_index_down_by(&mut self.selected, len, distance, true);
         self.keep_selection_visible();
     }
 
-    fn move_up_by(&mut self, distance: usize) {
-        move_index_up_by(&mut self.selected, distance);
+    fn move_up_by(&mut self, len: usize, distance: usize) {
+        move_index_up_by(&mut self.selected, len, distance, true);
         self.keep_selection_visible();
     }
 
@@ -502,14 +502,14 @@ impl DashboardState {
     }
 
     fn apply_guild_navigation(&mut self, action: FocusedNavigationAction) {
+        let len = self.guild_pane_filtered_entries().len();
         match action {
             FocusedNavigationAction::MoveDown => {
-                let len = self.guild_pane_filtered_entries().len();
                 self.navigation.guilds.list.move_down(len);
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::MoveUp => {
-                self.navigation.guilds.list.move_up();
+                self.navigation.guilds.list.move_up(len);
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::JumpTop => {
@@ -517,13 +517,11 @@ impl DashboardState {
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::JumpBottom => {
-                let len = self.guild_pane_filtered_entries().len();
                 self.navigation.guilds.list.jump_bottom(len);
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::HalfPageDown => {
                 let distance = self.navigation.guilds.list.content_height() / 2;
-                let len = self.guild_pane_filtered_entries().len();
                 self.navigation
                     .guilds
                     .list
@@ -532,11 +530,10 @@ impl DashboardState {
             }
             FocusedNavigationAction::HalfPageUp => {
                 let distance = self.navigation.guilds.list.content_height() / 2;
-                self.navigation.guilds.list.move_up_by(distance.max(1));
+                self.navigation.guilds.list.move_up_by(len, distance.max(1));
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::ScrollViewportDown => {
-                let len = self.guild_pane_filtered_entries().len();
                 self.navigation.guilds.list.scroll_down(len);
             }
             FocusedNavigationAction::ScrollViewportUp => self.navigation.guilds.list.scroll_up(),
@@ -595,13 +592,14 @@ impl DashboardState {
         match action {
             FocusedNavigationAction::MoveDown => {
                 let len = self.message_pane_item_count();
-                move_index_down(&mut self.messages.selected_message, len);
+                move_index_down(&mut self.messages.selected_message, len, false);
                 self.messages.message_keep_selection_visible = true;
                 self.clamp_message_viewport();
                 self.refresh_message_auto_follow();
             }
             FocusedNavigationAction::MoveUp => {
-                move_index_up(&mut self.messages.selected_message);
+                let len = self.message_pane_item_count();
+                move_index_up(&mut self.messages.selected_message, len, false);
                 self.messages.message_keep_selection_visible = true;
                 self.clamp_message_viewport();
                 self.refresh_message_auto_follow();
@@ -641,7 +639,8 @@ impl DashboardState {
                 self.clamp_member_viewport();
             }
             FocusedNavigationAction::MoveUp => {
-                self.navigation.members.list.move_up();
+                let len = self.flattened_members().len();
+                self.navigation.members.list.move_up(len);
                 self.clamp_member_viewport();
             }
             FocusedNavigationAction::JumpTop => {

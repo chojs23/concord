@@ -96,23 +96,34 @@ pub(super) fn clamp_selected_index(selected: usize, len: usize) -> usize {
     selected.min(len.saturating_sub(1))
 }
 
-pub(super) fn move_index_down(selected: &mut usize, len: usize) {
-    move_index_down_by(selected, len, 1);
+pub(super) fn move_index_down(selected: &mut usize, len: usize, wrap: bool) {
+    move_index_down_by(selected, len, 1, wrap);
 }
 
-pub(super) fn move_index_down_by(selected: &mut usize, len: usize, distance: usize) {
+pub(super) fn move_index_down_by(selected: &mut usize, len: usize, distance: usize, wrap: bool) {
     if len == 0 {
         return;
     }
-    *selected = selected.saturating_add(distance).min(len - 1);
+    if wrap {
+        *selected = (*selected + distance) % len;
+    } else {
+        *selected = selected.saturating_add(distance).min(len - 1);
+    }
 }
 
-pub(super) fn move_index_up(selected: &mut usize) {
-    move_index_up_by(selected, 1);
+pub(super) fn move_index_up(selected: &mut usize, len: usize, wrap: bool) {
+    move_index_up_by(selected, len, 1, wrap);
 }
 
-pub(super) fn move_index_up_by(selected: &mut usize, distance: usize) {
-    *selected = selected.saturating_sub(distance);
+pub(super) fn move_index_up_by(selected: &mut usize, len: usize, distance: usize, wrap: bool) {
+    if len == 0 {
+        return;
+    }
+    if wrap {
+        *selected = (*selected + len - (distance % len)) % len;
+    } else {
+        *selected = selected.saturating_sub(distance);
+    }
 }
 
 pub(super) fn scroll_list_down(scroll: &mut usize, height: usize, len: usize) {
