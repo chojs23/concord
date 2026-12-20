@@ -1242,7 +1242,7 @@ and then drop again as work completes and caches are pruned.
 
 ### Can my account be blocked?
 
-There are some path that did trigger a temporary block:
+There are some path that did trigger a temporary(usually several hours) block:
 
 - If your account is new or has a low reputation, some actions may trigger a block.
 - Trying to **create a new DM channel and send a message to an unknown user**(meaning there was no pre-existing DM created through the Discord client) can immediately block your account temporarily.
@@ -1252,6 +1252,8 @@ There are some path that did trigger a temporary block:
 Other features have not caused blocks in my testing.
 
 That said, Concord is not an official Discord client. Using unofficial clients, automated user accounts, or self-bots can violate Discord's TOS, so there is always some risk. Use it at your own discretion.
+
+For existing suspensions or spam violations, you can [request a review from Discord](https://support.discord.com/hc/en-us/articles/18210965981847-Discord-Warning-System) in the violation notice.
 
 ## Security
 
