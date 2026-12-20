@@ -151,7 +151,6 @@ fn channel_action_menu_closes_the_highlighted_dm() {
         state.activate_guild(super::ActiveGuildScope::DirectMessages);
         state.activate_channel(active_channel_id);
         state.focus_pane(FocusPane::Channels);
-        state.move_up();
         state.open_selected_channel_actions();
 
         let actions = state.selected_channel_action_items();
@@ -210,7 +209,6 @@ fn channel_action_menu_confirms_leaving_the_highlighted_group() {
         state.activate_guild(super::ActiveGuildScope::DirectMessages);
         state.activate_channel(active_channel_id);
         state.focus_pane(FocusPane::Channels);
-        state.move_up();
         state.open_selected_channel_actions();
 
         let actions = state.selected_channel_action_items();
@@ -304,7 +302,6 @@ fn channel_action_menu_toggle_mute_opens_duration_then_dispatches_command() {
 fn category_leader_action_lists_disabled_rows_and_dispatches_mute_command() {
     let mut state = state_with_channel_tree();
     state.focus_pane(FocusPane::Channels);
-    state.move_up();
     state.open_selected_channel_actions();
 
     assert!(state.is_channel_action_menu_active());
@@ -401,7 +398,6 @@ fn guild_leave_confirmation_targets_the_active_guild_or_the_cursor() {
     // Nothing is open yet: the highlighted guild in the pane is enough.
     let mut cursor_only = state_with_many_guilds(1);
     cursor_only.focus_pane(FocusPane::Guilds);
-    cursor_only.move_down();
 
     cursor_only.open_current_guild_leave_confirmation();
 
@@ -422,7 +418,6 @@ fn guild_leave_confirmation_targets_the_active_guild_or_the_cursor() {
 fn guild_action_menu_leave_server_opens_confirmation() {
     let mut state = state_with_many_guilds(1);
     state.focus_pane(FocusPane::Guilds);
-    state.move_down();
     state.open_selected_guild_actions();
     state.select_guild_action_row(3);
 
