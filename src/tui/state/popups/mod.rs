@@ -475,11 +475,14 @@ impl SelectablePopupState {
         if len == 0 {
             return;
         }
-        self.selected = self.selected.saturating_add(1).min(len - 1);
+        self.selected = (self.selected + 1) % len;
     }
 
-    pub(super) fn move_up(&mut self) {
-        self.selected = self.selected.saturating_sub(1);
+    pub(super) fn move_up(&mut self, len: usize) {
+        if len == 0 {
+            return;
+        }
+        self.selected = (self.selected + len - 1) % len;
     }
 
     pub(super) fn set_layout(&mut self, scroll: usize, visible_items: usize, len: usize) {
@@ -2438,7 +2441,7 @@ impl DashboardState {
         }
         self.update_selectable_popup(target, |selection, len| match action {
             SelectionAction::Next => selection.move_down(len),
-            SelectionAction::Previous => selection.move_up(),
+            SelectionAction::Previous => selection.move_up(len),
         });
         self.after_selectable_popup_selection_changed(target);
     }

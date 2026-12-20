@@ -360,11 +360,13 @@ impl DashboardState {
         if let Some(search) = self.popups.search_popup_mut()
             && !search.suggestions.is_empty()
         {
-            search.suggestion_selection.move_up();
+            search
+                .suggestion_selection
+                .move_up(search.suggestions.len());
             return;
         }
         if let Some(search) = self.popups.search_popup_mut() {
-            search.selection.move_up();
+            search.selection.move_up(search.results.len());
         }
     }
 

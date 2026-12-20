@@ -206,7 +206,7 @@ impl DashboardState {
                 if picker.selection.selected() == 0 {
                     picker.query_selected = true;
                 } else {
-                    picker.selection.move_up();
+                    picker.selection.move_up(picker.results.len());
                 }
                 picker.advance_on_load = false;
             }

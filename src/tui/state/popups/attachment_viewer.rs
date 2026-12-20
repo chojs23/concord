@@ -111,16 +111,10 @@ impl DashboardState {
     }
 
     pub fn move_attachment_viewer_previous(&mut self) {
-        if let Some(viewer) = self.popups.attachment_viewer_mut() {
-            viewer.selection.move_up();
-        }
-    }
-
-    pub fn move_attachment_viewer_next(&mut self) {
-        let Some((message_id, selected)) = self
+        let Some(message_id) = self
             .popups
             .attachment_viewer()
-            .map(|viewer| (viewer.message_id, viewer.selection.selected()))
+            .map(|viewer| viewer.message_id)
         else {
             return;
         };
@@ -132,9 +126,27 @@ impl DashboardState {
             return;
         }
         if let Some(viewer) = self.popups.attachment_viewer_mut() {
-            viewer
-                .selection
-                .select(selected.saturating_add(1).min(count.saturating_sub(1)));
+            viewer.selection.move_up(count);
+        }
+    }
+
+    pub fn move_attachment_viewer_next(&mut self) {
+        let Some(message_id) = self
+            .popups
+            .attachment_viewer()
+            .map(|viewer| viewer.message_id)
+        else {
+            return;
+        };
+        let count = self
+            .attachment_viewer_attachments(message_id)
+            .map_or(0, |attachments| attachments.len());
+        if count == 0 {
+            self.close_attachment_viewer();
+            return;
+        }
+        if let Some(viewer) = self.popups.attachment_viewer_mut() {
+            viewer.selection.move_down(count);
         }
     }
 
