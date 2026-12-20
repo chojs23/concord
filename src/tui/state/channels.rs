@@ -1114,14 +1114,17 @@ impl DashboardState {
 
     pub(super) fn move_channel_selection_down(&mut self) {
         let selected = self.selected_channel();
-        self.select_channel_entry_near(selected.saturating_add(1));
+        let entries = self.channel_pane_filtered_entries();
+        self.select_channel_entry_near((selected + 1) % entries.len());
         self.navigation.channels.list.keep_selection_visible();
         self.clamp_channel_viewport();
     }
 
     pub(super) fn move_channel_selection_up(&mut self) {
         let selected = self.selected_channel();
-        self.select_channel_entry_near(selected.saturating_sub(1));
+        let entries = self.channel_pane_filtered_entries();
+        self.select_channel_entry_near((selected + entries.len() - 1) % entries.len());
+        self.navigation.channels.list.keep_selection_visible();
         self.navigation.channels.list.keep_selection_visible();
         self.clamp_channel_viewport();
     }
