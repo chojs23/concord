@@ -193,6 +193,7 @@ impl KeyBindings {
             KeyCode::Left => Some(ChannelSwitcherAction::MoveQueryCursorLeft),
             KeyCode::Right => Some(ChannelSwitcherAction::MoveQueryCursorRight),
             KeyCode::Backspace => Some(ChannelSwitcherAction::DeleteQueryChar),
+            KeyCode::Delete => Some(ChannelSwitcherAction::DeleteNextQueryChar),
             KeyCode::Char(value) if is_shortcut_key(key) => {
                 Some(ChannelSwitcherAction::InsertQueryChar(value))
             }
@@ -358,6 +359,7 @@ impl KeyBindings {
             KeyCode::Left => Some(SearchPopupAction::MoveCursorLeft),
             KeyCode::Right => Some(SearchPopupAction::MoveCursorRight),
             KeyCode::Backspace => Some(SearchPopupAction::DeleteChar),
+            KeyCode::Delete => Some(SearchPopupAction::DeleteNextChar),
             KeyCode::Char(value) if is_shortcut_key(key) => {
                 Some(SearchPopupAction::InsertChar(value))
             }
@@ -469,6 +471,7 @@ impl KeyBindings {
             KeyCode::Esc => Some(PaneFilterAction::Close),
             KeyCode::Enter => Some(PaneFilterAction::Confirm),
             KeyCode::Backspace => Some(PaneFilterAction::DeleteChar),
+            KeyCode::Delete => Some(PaneFilterAction::DeleteNextChar),
             KeyCode::Left => Some(PaneFilterAction::MoveCursorLeft),
             KeyCode::Right => Some(PaneFilterAction::MoveCursorRight),
             KeyCode::Home => Some(PaneFilterAction::MoveCursorHome),

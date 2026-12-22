@@ -57,6 +57,21 @@ fn channel_filter_opens_child_inside_collapsed_category() {
 }
 
 #[test]
+fn delete_removes_next_pane_filter_char() {
+    let mut state = state_with_channel_tree();
+    state.focus_pane(FocusPane::Channels);
+    handle_key(&mut state, char_key('/'));
+    for value in "Xrandom".chars() {
+        handle_key(&mut state, char_key(value));
+    }
+
+    handle_key(&mut state, key(KeyCode::Home));
+    handle_key(&mut state, key(KeyCode::Delete));
+
+    assert_eq!(state.channel_pane_filter_query(), Some("random"));
+}
+
+#[test]
 fn guild_filter_opens_child_inside_collapsed_folder() {
     let mut state = state_with_folder();
     state.focus_pane(FocusPane::Guilds);

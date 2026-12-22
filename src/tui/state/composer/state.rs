@@ -49,7 +49,9 @@ use super::completions::{
 };
 use super::translation::ComposerInputSnapshot;
 use crate::discord::{AppCommand, ReplyReference};
-use crate::tui::text_cursor::{previous_char_boundary, previous_word_boundary};
+use crate::tui::text_cursor::{
+    next_char_boundary, next_word_boundary, previous_char_boundary, previous_word_boundary,
+};
 use crate::tui::text_input::{TextEditAction, TextInputState};
 
 /// Why the composer is locked. Drives the send gate, hint, and visual style.
@@ -813,6 +815,23 @@ impl DashboardState {
         self.replace_composer_range(start..end, "");
     }
 
+    pub fn delete_next_composer_char(&mut self) {
+        let start = self.composer.composer_input.cursor_byte_index();
+        let value = self.composer.composer_input.value();
+        if start == value.len() {
+            self.pop_pending_composer_attachment();
+            return;
+        }
+        let end = next_char_boundary(value, start);
+        self.replace_composer_range(start..end, "");
+    }
+
+    pub fn delete_next_composer_word(&mut self) {
+        let start = self.composer.composer_input.cursor_byte_index();
+        let end = next_word_boundary(self.composer.composer_input.value(), start);
+        self.replace_composer_range(start..end, "");
+    }
+
     pub fn delete_composer_to_line_start(&mut self) {
         let end = self.composer.composer_input.cursor_byte_index();
         let start = self.composer.composer_input.value()[..end]
@@ -835,6 +854,8 @@ impl DashboardState {
         match action {
             TextEditAction::DeletePreviousChar => self.pop_composer_char(),
             TextEditAction::DeletePreviousWord => self.delete_previous_composer_word(),
+            TextEditAction::DeleteNextChar => self.delete_next_composer_char(),
+            TextEditAction::DeleteNextWord => self.delete_next_composer_word(),
             TextEditAction::DeleteToLineStart => self.delete_composer_to_line_start(),
             TextEditAction::DeleteToLineEnd => self.delete_composer_to_line_end(),
             TextEditAction::MoveCursorUp => self.move_composer_cursor_up(),

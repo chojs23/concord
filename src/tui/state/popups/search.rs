@@ -77,6 +77,12 @@ impl SearchTextField {
         }
     }
 
+    fn delete_next_char(&mut self) {
+        if self.input.delete_next_grapheme() {
+            self.selection = None;
+        }
+    }
+
     fn cursor_left(&mut self) {
         self.input.move_left();
     }
@@ -421,6 +427,10 @@ impl DashboardState {
 
     pub fn pop_search_char(&mut self) {
         self.edit_active_search_field(SearchTextField::pop_char);
+    }
+
+    pub fn delete_next_search_char(&mut self) {
+        self.edit_active_search_field(SearchTextField::delete_next_char);
     }
 
     fn edit_active_search_field(&mut self, edit: impl FnOnce(&mut SearchTextField)) {

@@ -1271,6 +1271,27 @@ fn leader_leader_switcher_left_right_move_search_cursor() {
 }
 
 #[test]
+fn delete_removes_next_channel_switcher_query_char() {
+    let mut state = state_with_channel_tree();
+
+    handle_key(&mut state, char_key(' '));
+    handle_key(&mut state, char_key(' '));
+    for ch in "raXndom".chars() {
+        handle_key(&mut state, char_key(ch));
+    }
+    for _ in 0..5 {
+        handle_key(&mut state, key(KeyCode::Left));
+    }
+    handle_key(&mut state, key(KeyCode::Delete));
+
+    let view = state
+        .channel_switcher_view()
+        .expect("channel switcher view");
+    assert_eq!(view.query, "random");
+    assert_eq!(view.query_cursor, "ra".len());
+}
+
+#[test]
 fn mouse_input_closes_key_sequence_hints_before_routing_the_event() {
     {
         let mut state = DashboardState::new();
@@ -1491,6 +1512,31 @@ fn folder_settings_keeps_overlay_open_for_invalid_color() {
         state.folder_settings_color_error(),
         Some("Use #RRGGBB or leave blank")
     );
+}
+
+#[test]
+fn delete_edits_folder_settings_text_after_cursor() {
+    let mut state = state_with_folder();
+    state.focus_pane(FocusPane::Guilds);
+
+    handle_key(&mut state, char_key(' '));
+    handle_key(&mut state, char_key('a'));
+    handle_key(&mut state, char_key('r'));
+    handle_key(&mut state, key(KeyCode::Enter));
+    handle_key(&mut state, ctrl_key('w'));
+    for ch in "Xa b c".chars() {
+        handle_key(&mut state, char_key(ch));
+    }
+    handle_key(&mut state, key(KeyCode::Home));
+
+    handle_key(&mut state, key(KeyCode::Delete));
+    assert_eq!(state.folder_settings_name_value(), Some("a b c"));
+
+    handle_key(
+        &mut state,
+        KeyEvent::new(KeyCode::Delete, KeyModifiers::CONTROL),
+    );
+    assert_eq!(state.folder_settings_name_value(), Some("b c"));
 }
 
 #[test]

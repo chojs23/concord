@@ -11,6 +11,7 @@ use crate::tui::keybindings::{
 use crate::tui::state::{
     ActiveModalPopupKind, ConfirmationButton, DashboardState, PopupInputMode, PopupKeymapContext,
 };
+use crate::tui::text_input::TextEditAction;
 
 use super::is_key_sequence_cancel_key;
 
@@ -516,7 +517,10 @@ fn handle_forum_post_composer_key(state: &mut DashboardState, key: KeyEvent) -> 
         ComposerAction::Submit => return state.activate_forum_post_composer(),
         ComposerAction::Close => state.close_active_popup(),
         ComposerAction::ClearInput => state.clear_forum_post_active_field(),
-        ComposerAction::RemoveLastAttachment => state.pop_pending_forum_post_attachment(),
+        ComposerAction::RemoveLastAttachment
+        | ComposerAction::EditText(TextEditAction::DeleteNextChar) => {
+            state.pop_pending_forum_post_attachment()
+        }
         ComposerAction::OpenInEditor
         | ComposerAction::OpenFilePicker
         | ComposerAction::PasteClipboard
@@ -771,6 +775,10 @@ fn handle_channel_switcher_key(state: &mut DashboardState, key: KeyEvent) -> Opt
             state.pop_channel_switcher_char();
             None
         }
+        Some(ChannelSwitcherAction::DeleteNextQueryChar) => {
+            state.delete_next_channel_switcher_char();
+            None
+        }
         Some(ChannelSwitcherAction::InsertQueryChar(value)) => {
             state.push_channel_switcher_char(value);
             None
@@ -872,6 +880,10 @@ fn handle_search_popup_key(state: &mut DashboardState, key: KeyEvent) -> Option<
         }
         Some(SearchPopupAction::DeleteChar) => {
             state.pop_search_char();
+            None
+        }
+        Some(SearchPopupAction::DeleteNextChar) => {
+            state.delete_next_search_char();
             None
         }
         Some(SearchPopupAction::InsertChar(value)) => {

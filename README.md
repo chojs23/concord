@@ -768,11 +768,12 @@ InsertNewline = { keys = ["<C-j>", "<S-enter>", "<C-enter>", "<A-enter>"] }
 Submit = "enter"
 Close = "esc"
 ClearInput = "<C-c>"
-RemoveLastAttachment = "delete"
 TranslateComposer = "<C-t>"
 OpenGifPicker = "<C-g>"
 DeletePreviousChar = "backspace"
 DeletePreviousWord = { keys = ["<A-backspace>", "<C-backspace>", "<C-w>"] }
+DeleteNextChar = "delete"
+DeleteNextWord = { keys = ["<A-delete>", "<C-delete>"] }
 DeleteToLineStart = "<C-u>"
 DeleteToLineEnd = "<C-k>"
 MoveCursorUp = "up"
