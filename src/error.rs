@@ -33,6 +33,10 @@ pub enum AppError {
     TooManyAttachments { count: usize },
     #[error("Discord request failed: {0}")]
     DiscordRequest(String),
+    /// The request never got an HTTP response: DNS, connect, TLS or a reset
+    /// connection. Unlike `DiscordRequest`, retrying can succeed on its own.
+    #[error("Discord request failed: {0}")]
+    DiscordTransport(String),
     #[error("Discord action blocked: cannot {action}: {reason}")]
     DiscordActionBlocked {
         action: DiscordAction,

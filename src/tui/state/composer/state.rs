@@ -2330,7 +2330,7 @@ fn composer_preflight_error_message(error: &AppError) -> String {
             reason: ActionBlockReason::ThreadArchived,
             ..
         } => "This thread is archived. Your draft was kept.".to_owned(),
-        AppError::DiscordRequest(message) => {
+        AppError::DiscordRequest(message) | AppError::DiscordTransport(message) => {
             format!("{message}. Your draft was kept.")
         }
         _ => error.to_string(),

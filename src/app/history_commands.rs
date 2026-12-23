@@ -1,10 +1,12 @@
+use std::{future::Future, time::Duration};
+
 use crate::discord::ids::{
     Id,
     marker::{ChannelMarker, GuildMarker, MessageMarker},
 };
 
 use crate::{
-    DiscordClient,
+    AppError, DiscordClient,
     discord::{AppEvent, MessageHistoryAfterMode, MessageHistoryLoadTarget, MessageSearchQuery},
     logging,
 };
@@ -12,6 +14,14 @@ use crate::{
 const MESSAGE_HISTORY_LIMIT: u16 = 50;
 const THREAD_PREVIEW_LIMIT: u16 = 1;
 const INBOX_CHANNEL_HISTORY_LIMIT: u16 = 5;
+// Catch-up runs right after a reconnect, often before the network is back
+// after sleep, and nothing re-requests it: one failure loses missed messages.
+const CATCH_UP_RETRY_DELAYS: [Duration; 4] = [
+    Duration::from_secs(2),
+    Duration::from_secs(5),
+    Duration::from_secs(10),
+    Duration::from_secs(20),
+];
 
 pub(super) async fn load_history(
     client: DiscordClient,
@@ -118,10 +128,28 @@ pub(super) async fn load_history_after(
     };
     let endpoint =
         format_message_history_anchor_endpoint(channel_id, "after", after, MESSAGE_HISTORY_LIMIT);
-    match client
-        .load_message_history_after(channel_id, after, MESSAGE_HISTORY_LIMIT)
-        .await
-    {
+    let retry_delays: &[Duration] = match mode {
+        MessageHistoryAfterMode::GapFill => &[],
+        MessageHistoryAfterMode::CatchUp => &CATCH_UP_RETRY_DELAYS,
+    };
+    let result = retry_transport_failures(
+        retry_delays,
+        || client.load_message_history_after(channel_id, after, MESSAGE_HISTORY_LIMIT),
+        || !client.is_session_closed(),
+        |error, delay| {
+            logging::error(
+                "history",
+                format!(
+                    "op={operation} channel_id={} after={} retrying in {}s: {error}",
+                    channel_id.get(),
+                    after.get(),
+                    delay.as_secs(),
+                ),
+            );
+        },
+    )
+    .await;
+    match result {
         Ok(messages) => {
             let has_more = messages.len() >= usize::from(MESSAGE_HISTORY_LIMIT);
             client
@@ -155,6 +183,34 @@ pub(super) async fn load_history_after(
             .await;
         }
     }
+}
+
+/// Runs `request`, retrying after each of `delays` while it fails with
+/// `AppError::DiscordTransport` and `still_wanted` holds. Any other outcome is
+/// returned at once.
+async fn retry_transport_failures<T, F, Fut>(
+    delays: &[Duration],
+    mut request: F,
+    still_wanted: impl Fn() -> bool,
+    mut on_retry: impl FnMut(&str, Duration),
+) -> crate::Result<T>
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = crate::Result<T>>,
+{
+    let mut result = request().await;
+    for &delay in delays {
+        let Err(AppError::DiscordTransport(error)) = &result else {
+            break;
+        };
+        on_retry(error, delay);
+        tokio::time::sleep(delay).await;
+        if !still_wanted() {
+            break;
+        }
+        result = request().await;
+    }
+    result
 }
 
 pub(super) async fn load_history_around(
@@ -468,7 +524,119 @@ fn format_message_history_anchor_endpoint(
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::*;
+
+    const NO_WAIT: [Duration; 4] = [Duration::ZERO; 4];
+
+    fn transport_error() -> AppError {
+        AppError::DiscordTransport("error sending request".to_owned())
+    }
+
+    #[tokio::test]
+    async fn transport_failures_are_retried_until_the_request_succeeds() {
+        let attempts = Cell::new(0);
+        let mut retries = Vec::new();
+
+        let result = retry_transport_failures(
+            &NO_WAIT,
+            || {
+                attempts.set(attempts.get() + 1);
+                let attempt = attempts.get();
+                async move {
+                    if attempt < 3 {
+                        Err(transport_error())
+                    } else {
+                        Ok(attempt)
+                    }
+                }
+            },
+            || true,
+            |error, delay| retries.push((error.to_owned(), delay)),
+        )
+        .await;
+
+        assert_eq!(result.expect("third attempt succeeds"), 3);
+        assert_eq!(retries.len(), 2);
+        assert_eq!(retries[0].0, "error sending request");
+    }
+
+    #[tokio::test]
+    async fn http_failures_are_not_retried() {
+        let attempts = Cell::new(0);
+
+        let result: crate::Result<()> = retry_transport_failures(
+            &NO_WAIT,
+            || {
+                attempts.set(attempts.get() + 1);
+                async { Err(AppError::DiscordRequest("404 Not Found".to_owned())) }
+            },
+            || true,
+            |_, _| panic!("HTTP failures must not be retried"),
+        )
+        .await;
+
+        assert!(matches!(result, Err(AppError::DiscordRequest(_))));
+        assert_eq!(attempts.get(), 1);
+    }
+
+    #[tokio::test]
+    async fn retries_stop_after_the_last_delay() {
+        let attempts = Cell::new(0);
+
+        let result: crate::Result<()> = retry_transport_failures(
+            &NO_WAIT,
+            || {
+                attempts.set(attempts.get() + 1);
+                async { Err(transport_error()) }
+            },
+            || true,
+            |_, _| {},
+        )
+        .await;
+
+        assert!(matches!(result, Err(AppError::DiscordTransport(_))));
+        assert_eq!(attempts.get(), NO_WAIT.len() + 1);
+    }
+
+    #[tokio::test]
+    async fn retries_stop_once_the_session_is_gone() {
+        let attempts = Cell::new(0);
+
+        let result: crate::Result<()> = retry_transport_failures(
+            &NO_WAIT,
+            || {
+                attempts.set(attempts.get() + 1);
+                async { Err(transport_error()) }
+            },
+            || false,
+            |_, _| {},
+        )
+        .await;
+
+        assert!(matches!(result, Err(AppError::DiscordTransport(_))));
+        assert_eq!(attempts.get(), 1);
+    }
+
+    #[tokio::test]
+    async fn no_delays_means_a_single_attempt() {
+        let attempts = Cell::new(0);
+
+        let result: crate::Result<()> = retry_transport_failures(
+            &[],
+            || {
+                attempts.set(attempts.get() + 1);
+                async { Err(transport_error()) }
+            },
+            || true,
+            |_, _| panic!("gap-fill requests must not be retried"),
+        )
+        .await;
+
+        assert!(result.is_err());
+        assert_eq!(attempts.get(), 1);
+    }
 
     #[test]
     fn history_endpoints_name_the_anchor_that_was_requested() {

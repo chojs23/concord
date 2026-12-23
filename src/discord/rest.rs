@@ -220,9 +220,12 @@ impl DiscordRest {
                         duration_millis_ceil(started_at.elapsed())
                     ),
                 );
-                return Err(AppError::DiscordRequest(format!(
-                    "{label} request failed: {error}"
-                )));
+                let message = format!("{label} request failed: {error}");
+                return Err(if is_permanent_request_error(&error) {
+                    AppError::DiscordRequest(message)
+                } else {
+                    AppError::DiscordTransport(message)
+                });
             }
         };
         let status = response.status();
@@ -280,11 +283,35 @@ impl DiscordRest {
         if let Err(error) = response.error_for_status_ref() {
             return Err(request_error(error, response, label).await);
         }
-        response
-            .json()
-            .await
-            .map_err(|error| AppError::DiscordRequest(format!("{label} decode failed: {error}")))
+        let success = response.status().is_success();
+        response.json().await.map_err(|error| {
+            let message = format!("{label} decode failed: {error}");
+            // Only invalid JSON is final; losing a 2xx body mid-read is a transport failure.
+            if !success || is_invalid_json(&error) {
+                AppError::DiscordRequest(message)
+            } else {
+                AppError::DiscordTransport(message)
+            }
+        })
     }
+}
+
+/// wreq reports both a bad payload and a body lost mid-read as decode errors;
+/// only the former has a `serde_json` error in its source chain.
+fn is_invalid_json(error: &wreq::Error) -> bool {
+    let mut source = std::error::Error::source(error);
+    while let Some(error) = source {
+        if error.is::<serde_json::Error>() {
+            return true;
+        }
+        source = error.source();
+    }
+    false
+}
+
+/// Request errors that a retry cannot fix even though no HTTP status arrived.
+fn is_permanent_request_error(error: &wreq::Error) -> bool {
+    error.is_builder() || error.is_redirect() || error.is_proxy_auth()
 }
 
 fn apply_authenticated_method_headers(request: &mut wreq::Request) {
@@ -1076,6 +1103,7 @@ fn rest_error_kind(error: &AppError) -> &'static str {
         AppError::DiscordRequestCircuitOpen { .. } => "circuit_open",
         AppError::CaptchaRequired { .. } => "captcha_required",
         AppError::DiscordRequest(_) => "request_failed",
+        AppError::DiscordTransport(_) => "transport_failed",
         _ => "other",
     }
 }

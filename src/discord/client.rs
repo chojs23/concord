@@ -279,6 +279,12 @@ impl DiscordClient {
         Some((id.to_string(), username))
     }
 
+    /// True once the dashboard that consumed this client's events has exited,
+    /// e.g. after sign-out; background work should stop sending requests.
+    pub(crate) fn is_session_closed(&self) -> bool {
+        self.event_publisher.effects_tx.is_closed()
+    }
+
     pub async fn publish_event(&self, event: AppEvent) {
         self.event_publisher.publish(event).await;
     }
