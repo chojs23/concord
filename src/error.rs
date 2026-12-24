@@ -19,6 +19,11 @@ pub enum AppError {
     },
     #[error("Discord rejected the token")]
     DiscordTokenRejected,
+    #[error(
+        "Discord refused the token check (HTTP 403, Discord code {})",
+        discord_code.as_deref().unwrap_or("none")
+    )]
+    DiscordTokenCheckForbidden { discord_code: Option<String> },
     #[error("message content must not be empty")]
     EmptyMessageContent,
     #[error("message content exceeds the {limit} character limit: {len}")]
