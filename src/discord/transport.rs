@@ -28,6 +28,14 @@ static CHROME: LazyLock<wreq::Emulation> = LazyLock::new(|| {
         .platform(platform)
         .build()
         .into_emulation();
+    // Chrome offers ALPS, but it is left out on purpose. As of 2026-12-24
+    // Discord's edge answers this profile's ALPS offer with 403 code 40333,
+    // which blocks login and REST calls.
+    profile
+        .tls_options
+        .as_mut()
+        .expect("Chrome profile has TLS options")
+        .alps_protocols = None;
     let mut headers = HeaderMap::new();
     for name in [
         "user-agent",

@@ -65,6 +65,11 @@ pub(super) async fn resolve_token(auth_session: DiscordAuthSession) -> Result<Re
                         delete_rejected_saved_token(credential_store, &mut post_login_warnings)
                             .await;
                     }
+                    error @ AppError::DiscordTokenCheckForbidden { .. } => report_login_error(
+                        &mut login_notice,
+                        format!("saved Discord token could not be verified: {error}; keeping it"),
+                        format!("{error}. The saved token was kept; try again later."),
+                    ),
                     error => report_login_error(
                         &mut login_notice,
                         format!(
@@ -111,6 +116,13 @@ pub(super) async fn resolve_token(auth_session: DiscordAuthSession) -> Result<Re
                     &mut login_notice,
                     "entered Discord token was rejected by Discord; enter a different token",
                     "Discord rejected that token; enter a different token.",
+                );
+            }
+            Err(error @ AppError::DiscordTokenCheckForbidden { .. }) => {
+                report_login_error(
+                    &mut login_notice,
+                    format!("Discord token could not be verified: {error}; try again"),
+                    format!("{error}. The token may still be valid; try again later."),
                 );
             }
             Err(error) => {

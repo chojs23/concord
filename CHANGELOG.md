@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.8.1] - 2026-12-24
+
+### Bug Fixes
+
+- _(auth)_ Disable ALPS and keep saved tokens on 403 (#465) in [#465](https://github.com/chojs23/concord/pull/465) by @chojs23
+
 ## [2.8.0] - 2026-12-19
 
 ### Bug Fixes
