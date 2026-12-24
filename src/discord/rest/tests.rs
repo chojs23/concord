@@ -50,6 +50,7 @@ use super::{
         application_command_option_body, parse_application_command_index,
     },
     apply_authenticated_method_headers,
+    connection::token_validation_result,
     forum::{
         create_forum_post_request_body, parse_create_forum_post_response,
         parse_forum_post_data_response, parse_public_archived_threads_response,
@@ -535,6 +536,34 @@ async fn discord_json_error_decodes_message_and_code() {
                 && message.contains("Discord code 50013")
                 && !message.contains(r"\uad8c")
     ));
+    server.join().expect("test server should finish");
+}
+
+#[tokio::test]
+async fn forbidden_token_check_reports_status_and_discord_code() {
+    let body = r#"{"message": "internal network error", "code": 40333}"#;
+    let response = format!(
+        "HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    let (base_url, server) = status_server(vec![&response]);
+    let rest = test_rest();
+    let response = rest
+        .execute_authenticated(
+            rest.raw_http.get(format!("{base_url}/users/@me")),
+            "token validation",
+        )
+        .await
+        .expect("test server should respond");
+
+    let error = token_validation_result(response)
+        .await
+        .expect_err("403 should not validate the token");
+
+    assert_eq!(
+        error.to_string(),
+        "Discord refused the token check (HTTP 403, Discord code 40333)"
+    );
     server.join().expect("test server should finish");
 }
 
