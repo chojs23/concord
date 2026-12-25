@@ -140,6 +140,9 @@ pub(super) fn execute_ui_action(
         UiAction::VoiceMute => state.toggle_voice_mute(),
         UiAction::ToggleStream => return state.toggle_current_voice_stream_command(),
         UiAction::VoiceLeave => return state.leave_current_voice_channel_command(),
+        UiAction::JumpBackFromReferencedMessage => {
+            return state.return_from_referenced_message_jump_back();
+        }
         _ => {}
     }
     None
