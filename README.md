@@ -190,7 +190,11 @@ The same feature flags can be passed to `cargo install concord --locked`.
 - **QR Code** : scan the code from the Discord mobile app.
 - **CONCORD_TOKEN env var** : set `CONCORD_TOKEN=your-token` before launching Concord. It overrides every `credentials.store` mode (`auto`, `keychain`, `plain`).
 
-Email and QR code logins may trigger a CAPTCHA challenge on Discord's side. We cannot solve that, so I strongly recommend using token authentication.
+If you use a token, copy it from a Chrome login and do not log out there.
+Concord identifies itself as Chrome, so Discord may revoke a token from another
+browser. Logging out also revokes the token.
+
+Email and QR code logins may trigger a CAPTCHA challenge, which Concord cannot solve.
 
 By default, tokens are saved in the system keychain when available. In the
 default `auto` mode, Concord falls back to its state directory when keychain

@@ -62,7 +62,7 @@ fn render_mode_select(frame: &mut Frame, state: &LoginState) {
         Line::from(""),
         choice_line(
             key_bindings.login_token_choice_prefix(),
-            "Use Discord token (paste an existing token)",
+            "Use Discord token (from a Chrome login)",
         ),
         choice_line(
             key_bindings.login_password_choice_prefix(),
@@ -110,6 +110,7 @@ fn render_token_input(frame: &mut Frame, state: &LoginState) {
         Line::from(Span::styled("Token login", accent_style())),
         Line::from(""),
         Line::from(persistence_text),
+        notice_line("Use a Chrome token and don't log out there, or Discord may revoke it."),
         Line::from(""),
         Line::from(vec![
             Span::styled(
