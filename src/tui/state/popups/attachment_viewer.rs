@@ -5,8 +5,9 @@ use crate::discord::{
 };
 
 use super::super::{AttachmentViewerItem, DashboardState, FocusPane};
+use crate::tui::keybindings::SelectionAction;
 use crate::tui::state::popups::{
-    ActiveModalPopupKind, AttachmentViewerState, AttachmentViewerZoom, ModalPopup,
+    ActiveModalPopupKind, AttachmentViewerState, AttachmentViewerZoom, ListEnd, ModalPopup,
     SelectablePopupState,
 };
 
@@ -111,26 +112,14 @@ impl DashboardState {
     }
 
     pub fn move_attachment_viewer_previous(&mut self) {
-        let Some(message_id) = self
-            .popups
-            .attachment_viewer()
-            .map(|viewer| viewer.message_id)
-        else {
-            return;
-        };
-        let count = self
-            .attachment_viewer_attachments(message_id)
-            .map_or(0, |attachments| attachments.len());
-        if count == 0 {
-            self.close_attachment_viewer();
-            return;
-        }
-        if let Some(viewer) = self.popups.attachment_viewer_mut() {
-            viewer.selection.move_up(count);
-        }
+        self.step_attachment_viewer(SelectionAction::Previous);
     }
 
     pub fn move_attachment_viewer_next(&mut self) {
+        self.step_attachment_viewer(SelectionAction::Next);
+    }
+
+    fn step_attachment_viewer(&mut self, action: SelectionAction) {
         let Some(message_id) = self
             .popups
             .attachment_viewer()
@@ -146,7 +135,7 @@ impl DashboardState {
             return;
         }
         if let Some(viewer) = self.popups.attachment_viewer_mut() {
-            viewer.selection.move_down(count);
+            viewer.selection.step(count, action, ListEnd::Wrap);
         }
     }
 

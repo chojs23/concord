@@ -564,7 +564,7 @@ impl DashboardState {
 
         if self.message_pane_uses_thread_cards() {
             let len = self.selected_thread_card_count();
-            move_index_down(&mut self.messages.message_scroll, len, false);
+            move_index_down(&mut self.messages.message_scroll, len);
             self.messages.message_auto_follow = false;
             self.messages.message_keep_selection_visible = false;
             return;
@@ -620,7 +620,7 @@ impl DashboardState {
             || self.messages.message_content_width == usize::MAX
         {
             let len = self.message_pane_item_count();
-            move_index_down_by(&mut self.messages.selected_message, len, distance, false);
+            move_index_down_by(&mut self.messages.selected_message, len, distance);
             self.messages.message_keep_selection_visible = true;
             self.clamp_message_viewport();
             self.refresh_message_auto_follow();
@@ -759,8 +759,7 @@ impl DashboardState {
             return;
         }
         if self.message_pane_uses_thread_cards() {
-            let len = self.messages().len();
-            move_index_up(&mut self.messages.message_scroll, len, false);
+            move_index_up(&mut self.messages.message_scroll);
             self.messages.message_auto_follow = false;
             self.messages.message_keep_selection_visible = false;
             return;

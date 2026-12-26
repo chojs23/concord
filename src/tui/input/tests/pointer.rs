@@ -1228,3 +1228,28 @@ fn single_click_open_activates_server_rows_and_toggles_folders_once() {
     handle_mouse_event(&mut state, event, dashboard_area(), &mut clicks);
     assert_eq!(folder_collapsed(&state), !before);
 }
+
+#[test]
+fn popup_lists_wrap_for_keys_and_stop_for_the_wheel() {
+    let mut state = state_with_messages(1);
+    state.open_options_popup();
+
+    handle_key(&mut state, key(KeyCode::Up));
+    let last = state.selected_option_index();
+    assert!(last > Some(1));
+    assert!(handle_mouse(
+        &mut state,
+        mouse(MouseEventKind::ScrollDown, 60, 10),
+        dashboard_area(),
+    ));
+    assert_eq!(state.selected_option_index(), last);
+
+    handle_key(&mut state, key(KeyCode::Down));
+    assert_eq!(state.selected_option_index(), Some(0));
+    assert!(handle_mouse(
+        &mut state,
+        mouse(MouseEventKind::ScrollUp, 60, 10),
+        dashboard_area(),
+    ));
+    assert_eq!(state.selected_option_index(), Some(0));
+}

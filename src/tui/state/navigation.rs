@@ -9,7 +9,8 @@ use unicode_width::UnicodeWidthStr;
 
 use super::scroll::{
     clamp_list_viewport, clamp_selected_index, last_index, move_index_down, move_index_down_by,
-    move_index_up, move_index_up_by, pane_content_height, scroll_list_down, scroll_list_up,
+    move_index_down_wrapping, move_index_up, move_index_up_by, move_index_up_wrapping,
+    pane_content_height, scroll_list_down, scroll_list_up,
 };
 use super::{
     ChannelPaneEntry, ChannelPaneRow, DashboardState, FocusPane, MemberGroup, MemberRow,
@@ -172,22 +173,22 @@ impl PaneListState {
     }
 
     fn move_down(&mut self, len: usize) {
-        move_index_down(&mut self.selected, len, true);
+        move_index_down_wrapping(&mut self.selected, len);
         self.keep_selection_visible();
     }
 
     fn move_up(&mut self, len: usize) {
-        move_index_up(&mut self.selected, len, true);
+        move_index_up_wrapping(&mut self.selected, len);
         self.keep_selection_visible();
     }
 
     fn move_down_by(&mut self, len: usize, distance: usize) {
-        move_index_down_by(&mut self.selected, len, distance, true);
+        move_index_down_by(&mut self.selected, len, distance);
         self.keep_selection_visible();
     }
 
-    fn move_up_by(&mut self, len: usize, distance: usize) {
-        move_index_up_by(&mut self.selected, len, distance, true);
+    fn move_up_by(&mut self, distance: usize) {
+        move_index_up_by(&mut self.selected, distance);
         self.keep_selection_visible();
     }
 
@@ -502,13 +503,14 @@ impl DashboardState {
     }
 
     fn apply_guild_navigation(&mut self, action: FocusedNavigationAction) {
-        let len = self.guild_pane_filtered_entries().len();
         match action {
             FocusedNavigationAction::MoveDown => {
+                let len = self.guild_pane_filtered_entries().len();
                 self.navigation.guilds.list.move_down(len);
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::MoveUp => {
+                let len = self.guild_pane_filtered_entries().len();
                 self.navigation.guilds.list.move_up(len);
                 self.clamp_guild_viewport();
             }
@@ -517,11 +519,13 @@ impl DashboardState {
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::JumpBottom => {
+                let len = self.guild_pane_filtered_entries().len();
                 self.navigation.guilds.list.jump_bottom(len);
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::HalfPageDown => {
                 let distance = self.navigation.guilds.list.content_height() / 2;
+                let len = self.guild_pane_filtered_entries().len();
                 self.navigation
                     .guilds
                     .list
@@ -530,10 +534,11 @@ impl DashboardState {
             }
             FocusedNavigationAction::HalfPageUp => {
                 let distance = self.navigation.guilds.list.content_height() / 2;
-                self.navigation.guilds.list.move_up_by(len, distance.max(1));
+                self.navigation.guilds.list.move_up_by(distance.max(1));
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::ScrollViewportDown => {
+                let len = self.guild_pane_filtered_entries().len();
                 self.navigation.guilds.list.scroll_down(len);
             }
             FocusedNavigationAction::ScrollViewportUp => self.navigation.guilds.list.scroll_up(),
@@ -592,14 +597,13 @@ impl DashboardState {
         match action {
             FocusedNavigationAction::MoveDown => {
                 let len = self.message_pane_item_count();
-                move_index_down(&mut self.messages.selected_message, len, false);
+                move_index_down(&mut self.messages.selected_message, len);
                 self.messages.message_keep_selection_visible = true;
                 self.clamp_message_viewport();
                 self.refresh_message_auto_follow();
             }
             FocusedNavigationAction::MoveUp => {
-                let len = self.message_pane_item_count();
-                move_index_up(&mut self.messages.selected_message, len, false);
+                move_index_up(&mut self.messages.selected_message);
                 self.messages.message_keep_selection_visible = true;
                 self.clamp_message_viewport();
                 self.refresh_message_auto_follow();

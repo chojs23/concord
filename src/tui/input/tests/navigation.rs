@@ -758,3 +758,29 @@ fn launch_reopens_a_last_dm_that_arrives_after_ready() {
             })
     );
 }
+
+#[test]
+fn selection_keys_wrap_in_server_channel_and_member_panes() {
+    let mut state = state_with_members(3);
+    let last_guild = state.guild_pane_filtered_entries().len() - 1;
+    state.focus_pane(FocusPane::Guilds);
+    handle_key(&mut state, char_key('g'));
+    handle_key(&mut state, char_key('g'));
+    handle_key(&mut state, char_key('k'));
+    assert_eq!(state.selected_guild(), last_guild);
+    handle_key(&mut state, char_key('j'));
+    assert_eq!(state.selected_guild(), 0);
+
+    state.focus_pane(FocusPane::Members);
+    handle_key(&mut state, char_key('k'));
+    assert_eq!(state.selected_member(), 2);
+    handle_key(&mut state, char_key('j'));
+    assert_eq!(state.selected_member(), 0);
+
+    let mut state = state_with_channel_tree();
+    state.focus_pane(FocusPane::Channels);
+    handle_key(&mut state, char_key('k'));
+    assert_eq!(state.selected_channel(), 2);
+    handle_key(&mut state, char_key('j'));
+    assert_eq!(state.selected_channel(), 0);
+}

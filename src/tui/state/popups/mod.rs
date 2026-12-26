@@ -44,7 +44,10 @@ use voice_participant_audio::{
     VOICE_PARTICIPANT_AUDIO_FIELD_COUNT, VoiceParticipantAudioPopupState,
 };
 
-use super::scroll::{VerticalScrollState, clamp_list_scroll};
+use super::scroll::{
+    VerticalScrollState, clamp_list_scroll, move_index_down, move_index_down_wrapping,
+    move_index_up, move_index_up_wrapping,
+};
 use super::{
     DashboardState, EmojiReactionItem, FocusPane, ForumPostComposerField, MessageUrlItem,
     PollVotePickerItem, ThreadEditField,
@@ -443,6 +446,13 @@ pub(super) enum ThreadActionMenuState {
     },
 }
 
+/// What moving one row past either end of a popup list does.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ListEnd {
+    Wrap,
+    Stop,
+}
+
 /// Selectable list with the panes' scrolloff windowing. The UI builds a
 /// `SelectablePopupLayout` from the rows it actually renders, then synchronizes
 /// the item scroll and visible count here before input is handled.
@@ -471,18 +481,17 @@ impl SelectablePopupState {
         self.selected = row;
     }
 
-    pub(super) fn move_down(&mut self, len: usize) {
-        if len == 0 {
-            return;
+    pub(super) fn step(&mut self, len: usize, action: SelectionAction, end: ListEnd) {
+        match (action, end) {
+            (SelectionAction::Next, ListEnd::Wrap) => {
+                move_index_down_wrapping(&mut self.selected, len);
+            }
+            (SelectionAction::Next, ListEnd::Stop) => move_index_down(&mut self.selected, len),
+            (SelectionAction::Previous, ListEnd::Wrap) => {
+                move_index_up_wrapping(&mut self.selected, len);
+            }
+            (SelectionAction::Previous, ListEnd::Stop) => move_index_up(&mut self.selected),
         }
-        self.selected = (self.selected + 1) % len;
-    }
-
-    pub(super) fn move_up(&mut self, len: usize) {
-        if len == 0 {
-            return;
-        }
-        self.selected = (self.selected + len - 1) % len;
     }
 
     pub(super) fn set_layout(&mut self, scroll: usize, visible_items: usize, len: usize) {
@@ -1948,10 +1957,12 @@ impl DashboardState {
         }
     }
 
+    /// Moves the active popup for the mouse wheel. Lists stop at their ends so
+    /// that scrolling past the last row does not jump back to the first.
     fn move_active_popup(&mut self, action: SelectionAction) -> Option<AppCommand> {
         match self.active_popup_interaction()? {
             ActivePopupInteraction::SelectableList(target) => {
-                self.move_selectable_popup(target, action);
+                self.step_selectable_popup(target, action, ListEnd::Stop);
                 None
             }
             ActivePopupInteraction::ScrollableDocument(ScrollablePopupTarget::ReactionUsers) => {
@@ -1965,13 +1976,9 @@ impl DashboardState {
                 self.scroll_popup_document(target, action);
                 None
             }
-            ActivePopupInteraction::Custom(CustomPopupTarget::Search) => match action {
-                SelectionAction::Next => self.move_search_result_down(),
-                SelectionAction::Previous => {
-                    self.move_search_result_up();
-                    None
-                }
-            },
+            ActivePopupInteraction::Custom(CustomPopupTarget::Search) => {
+                self.step_search_result(action, ListEnd::Stop)
+            }
             ActivePopupInteraction::Confirmation | ActivePopupInteraction::NoNavigation => None,
         }
     }
@@ -2435,14 +2442,20 @@ impl DashboardState {
     }
 
     fn move_selectable_popup(&mut self, target: SelectablePopupTarget, action: SelectionAction) {
+        self.step_selectable_popup(target, action, ListEnd::Wrap);
+    }
+
+    fn step_selectable_popup(
+        &mut self,
+        target: SelectablePopupTarget,
+        action: SelectionAction,
+        end: ListEnd,
+    ) {
         if target == SelectablePopupTarget::GifResults {
             self.move_gif_selection(action);
             return;
         }
-        self.update_selectable_popup(target, |selection, len| match action {
-            SelectionAction::Next => selection.move_down(len),
-            SelectionAction::Previous => selection.move_up(len),
-        });
+        self.update_selectable_popup(target, |selection, len| selection.step(len, action, end));
         self.after_selectable_popup_selection_changed(target);
     }
 
