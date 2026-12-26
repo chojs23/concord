@@ -135,6 +135,7 @@ pub struct VoiceOptions {
     pub microphone_sensitivity: MicrophoneSensitivityDb,
     pub microphone_volume: VoiceVolumePercent,
     pub voice_output_volume: VoiceVolumePercent,
+    pub share_screen_audio: bool,
     pub export_state: bool,
 }
 
@@ -153,6 +154,7 @@ impl Default for VoiceOptions {
             microphone_sensitivity: MicrophoneSensitivityDb::default(),
             microphone_volume: VoiceVolumePercent::default(),
             voice_output_volume: VoiceVolumePercent::default(),
+            share_screen_audio: true,
             export_state: true,
         }
     }
