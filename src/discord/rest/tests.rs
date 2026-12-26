@@ -449,6 +449,81 @@ async fn authenticated_requests_stop_after_unauthorized_response() {
 }
 
 #[tokio::test]
+async fn request_without_http_response_is_a_transport_error() {
+    let (base_url, server) = status_server(vec![""]);
+    let rest = test_rest();
+
+    let error = rest
+        .send_unit(
+            rest.raw_http.get(format!("{base_url}/channels/1")),
+            "no response",
+        )
+        .await
+        .expect_err("closed connection must fail");
+
+    assert!(matches!(error, AppError::DiscordTransport(_)));
+    assert!(error.to_string().starts_with("Discord request failed: "));
+    server.join().expect("test server should finish");
+}
+
+#[tokio::test]
+async fn redirect_loop_is_not_a_transport_error() {
+    let redirect = "HTTP/1.1 302 Found\r\nLocation: /channels/1\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+    let rest = DiscordRest::new(
+        "test-token".to_owned(),
+        wreq::Client::builder()
+            .no_proxy()
+            .redirect(wreq::redirect::Policy::limited(1))
+            .build()
+            .expect("test client should build"),
+        Arc::new(ClientFingerprint::new(CLIENT_BUILD_NUMBER)),
+    );
+    let (base_url, server) = status_server(vec![redirect, redirect]);
+
+    let error = rest
+        .send_unit(
+            rest.raw_http.get(format!("{base_url}/channels/1")),
+            "redirect loop",
+        )
+        .await
+        .expect_err("redirect loop must fail");
+
+    assert!(
+        matches!(&error, AppError::DiscordRequest(message) if message.contains("redirect")),
+        "{error:?}"
+    );
+    server.join().expect("test server should finish");
+}
+
+#[tokio::test]
+async fn truncated_success_body_is_a_transport_error_and_bad_json_is_not() {
+    let truncated =
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 50\r\n\r\n{\"id\"";
+    let invalid = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 3\r\nConnection: close\r\n\r\nnot";
+    let (base_url, server) = status_server(vec![truncated, invalid]);
+    let rest = test_rest();
+
+    let error = rest
+        .send_json::<serde_json::Value>(
+            rest.raw_http.get(format!("{base_url}/channels/1")),
+            "truncated",
+        )
+        .await
+        .expect_err("truncated body must fail");
+    assert!(matches!(error, AppError::DiscordTransport(_)));
+
+    let error = rest
+        .send_json::<serde_json::Value>(
+            rest.raw_http.get(format!("{base_url}/channels/2")),
+            "invalid",
+        )
+        .await
+        .expect_err("invalid JSON must fail");
+    assert!(matches!(error, AppError::DiscordRequest(_)));
+    server.join().expect("test server should finish");
+}
+
+#[tokio::test]
 async fn repeated_forbidden_route_is_scoped_to_major_resource() {
     let forbidden = "HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
     let success = "HTTP/1.1 204 No Content\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
