@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.8.2] - 2026-12-26
+
+### Bug Fixes
+
+- _(history)_ Retry catch-up after transient network failures (#463) in [#463](https://github.com/chojs23/concord/pull/463) by @wimcraft
+- _(tui)_ Delete text after the cursor with Delete (#462) in [#462](https://github.com/chojs23/concord/pull/462) by @1RB
+
+### Documentation
+
+- _(auth)_ Tell users to use a Chrome token and stay logged in by @chojs23
+
+### Features
+
+- Next/prev selection now wraps around when at end/beginning (#461) in [#461](https://github.com/chojs23/concord/pull/461) by @regarager
+
+### New Contributors
+
+- @1RB made their first contribution in [#462](https://github.com/chojs23/concord/pull/462)
+- @wimcraft made their first contribution in [#463](https://github.com/chojs23/concord/pull/463)
+
 ## [2.8.1] - 2026-12-24
 
 ### Bug Fixes
