@@ -1,6 +1,6 @@
 use super::{
     DashboardState,
-    popups::{ModalPopup, SelectablePopupState},
+    popups::{ListEnd, ModalPopup, SelectablePopupState},
 };
 use crate::config::KlipyOptions;
 use crate::klipy::{Gif, GifPage, KlipyClient};
@@ -199,14 +199,20 @@ impl DashboardState {
                     let page = picker.page.saturating_add(1);
                     self.request_gif_page(page, true);
                 } else {
-                    picker.selection.move_down(picker.results.len());
+                    // Results do not wrap: the search box is the row above the
+                    // first one, and paging past the last one also ends here.
+                    picker
+                        .selection
+                        .step(picker.results.len(), action, ListEnd::Stop);
                 }
             }
             SelectionAction::Previous if !picker.query_selected => {
                 if picker.selection.selected() == 0 {
                     picker.query_selected = true;
                 } else {
-                    picker.selection.move_up();
+                    picker
+                        .selection
+                        .step(picker.results.len(), action, ListEnd::Stop);
                 }
                 picker.advance_on_load = false;
             }

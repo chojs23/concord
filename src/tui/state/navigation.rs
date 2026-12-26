@@ -9,7 +9,8 @@ use unicode_width::UnicodeWidthStr;
 
 use super::scroll::{
     clamp_list_viewport, clamp_selected_index, last_index, move_index_down, move_index_down_by,
-    move_index_up, move_index_up_by, pane_content_height, scroll_list_down, scroll_list_up,
+    move_index_down_wrapping, move_index_up, move_index_up_by, move_index_up_wrapping,
+    pane_content_height, scroll_list_down, scroll_list_up,
 };
 use super::{
     ChannelPaneEntry, ChannelPaneRow, DashboardState, FocusPane, MemberGroup, MemberRow,
@@ -172,12 +173,12 @@ impl PaneListState {
     }
 
     fn move_down(&mut self, len: usize) {
-        move_index_down(&mut self.selected, len);
+        move_index_down_wrapping(&mut self.selected, len);
         self.keep_selection_visible();
     }
 
-    fn move_up(&mut self) {
-        move_index_up(&mut self.selected);
+    fn move_up(&mut self, len: usize) {
+        move_index_up_wrapping(&mut self.selected, len);
         self.keep_selection_visible();
     }
 
@@ -509,7 +510,8 @@ impl DashboardState {
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::MoveUp => {
-                self.navigation.guilds.list.move_up();
+                let len = self.guild_pane_filtered_entries().len();
+                self.navigation.guilds.list.move_up(len);
                 self.clamp_guild_viewport();
             }
             FocusedNavigationAction::JumpTop => {
@@ -641,7 +643,8 @@ impl DashboardState {
                 self.clamp_member_viewport();
             }
             FocusedNavigationAction::MoveUp => {
-                self.navigation.members.list.move_up();
+                let len = self.flattened_members().len();
+                self.navigation.members.list.move_up(len);
                 self.clamp_member_viewport();
             }
             FocusedNavigationAction::JumpTop => {

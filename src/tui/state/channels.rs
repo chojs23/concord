@@ -24,7 +24,10 @@ use super::{
         FocusPane,
     },
     presentation::{is_direct_message_channel, sort_direct_message_channels},
-    scroll::{clamp_selected_index, toggle_collapsed_key},
+    scroll::{
+        clamp_selected_index, move_index_down_wrapping, move_index_up_wrapping,
+        toggle_collapsed_key,
+    },
 };
 use crate::discord::AppCommand;
 use crate::tui::{
@@ -1113,15 +1116,17 @@ impl DashboardState {
     }
 
     pub(super) fn move_channel_selection_down(&mut self) {
-        let selected = self.selected_channel();
-        self.select_channel_entry_near(selected.saturating_add(1));
+        let mut selected = self.selected_channel();
+        move_index_down_wrapping(&mut selected, self.channel_pane_filtered_entries().len());
+        self.select_channel_entry_near(selected);
         self.navigation.channels.list.keep_selection_visible();
         self.clamp_channel_viewport();
     }
 
     pub(super) fn move_channel_selection_up(&mut self) {
-        let selected = self.selected_channel();
-        self.select_channel_entry_near(selected.saturating_sub(1));
+        let mut selected = self.selected_channel();
+        move_index_up_wrapping(&mut selected, self.channel_pane_filtered_entries().len());
+        self.select_channel_entry_near(selected);
         self.navigation.channels.list.keep_selection_visible();
         self.clamp_channel_viewport();
     }

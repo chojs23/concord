@@ -9,7 +9,7 @@ use crate::discord::{
 use crate::tui::fuzzy::{best_fuzzy_name_match_score, fuzzy_text_score};
 use crate::tui::keybindings::SelectionAction;
 use crate::tui::state::popups::{
-    ActiveModalPopupKind, ModalPopup, SelectablePopupState, SelectablePopupTarget,
+    ActiveModalPopupKind, ListEnd, ModalPopup, SelectablePopupState, SelectablePopupTarget,
 };
 use crate::tui::text_input::TextInputState;
 use chrono::NaiveDate;
@@ -335,43 +335,31 @@ impl DashboardState {
     }
 
     pub fn move_search_result_down(&mut self) -> Option<AppCommand> {
-        if let Some(search) = self.popups.search_popup_mut()
-            && !search.suggestions.is_empty()
-        {
-            search
-                .suggestion_selection
-                .move_down(search.suggestions.len());
-            return None;
-        }
-        let (at_bottom, has_more) = self
-            .popups
-            .search_popup()
-            .map(|search| {
-                (
-                    search.selected().saturating_add(1) >= search.results.len(),
-                    search.has_more,
-                )
-            })
-            .unwrap_or_default();
-        if at_bottom && has_more {
-            return self.load_next_message_search_page();
-        }
-        if let Some(search) = self.popups.search_popup_mut() {
-            search.selection.move_down(search.results.len());
-        }
-        None
+        self.step_search_result(SelectionAction::Next, ListEnd::Wrap)
     }
 
     pub fn move_search_result_up(&mut self) {
-        if let Some(search) = self.popups.search_popup_mut()
-            && !search.suggestions.is_empty()
-        {
-            search.suggestion_selection.move_up();
-            return;
+        self.step_search_result(SelectionAction::Previous, ListEnd::Wrap);
+    }
+
+    pub(super) fn step_search_result(
+        &mut self,
+        action: SelectionAction,
+        end: ListEnd,
+    ) -> Option<AppCommand> {
+        let search = self.popups.search_popup_mut()?;
+        if !search.suggestions.is_empty() {
+            search
+                .suggestion_selection
+                .step(search.suggestions.len(), action, end);
+            return None;
         }
-        if let Some(search) = self.popups.search_popup_mut() {
-            search.selection.move_up();
+        let at_bottom = search.selected().saturating_add(1) >= search.results.len();
+        if action == SelectionAction::Next && at_bottom && search.has_more {
+            return self.load_next_message_search_page();
         }
+        search.selection.step(search.results.len(), action, end);
+        None
     }
 
     pub fn page_search_result_down(&mut self) -> Option<AppCommand> {

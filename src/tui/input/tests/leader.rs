@@ -878,13 +878,21 @@ fn configured_quit_key_replaces_default_q() {
 
 #[test]
 fn leader_mute_duration_submits_for_the_selected_channel_row() {
-    for (nav_key, channel_id, label) in [
-        (KeyCode::Down, 11, "#general"),
-        (KeyCode::Up, 10, "Text Channels"),
+    for (nav_keys, channel_id, label) in [
+        (vec![], 10, "Text Channels"),
+        (vec![KeyCode::Down], 11, "#general"),
+        (vec![KeyCode::Up], 12, "#random"),
+        (
+            vec![KeyCode::Down, KeyCode::Down, KeyCode::Down],
+            10,
+            "Text Channels",
+        ),
     ] {
         let mut state = state_with_channel_tree();
         state.focus_pane(FocusPane::Channels);
-        handle_key(&mut state, key(nav_key));
+        for nav_key in nav_keys {
+            handle_key(&mut state, key(nav_key));
+        }
 
         handle_key(&mut state, char_key(' '));
         handle_key(&mut state, char_key('a'));

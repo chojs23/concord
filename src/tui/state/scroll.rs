@@ -115,6 +115,24 @@ pub(super) fn move_index_up_by(selected: &mut usize, distance: usize) {
     *selected = selected.saturating_sub(distance);
 }
 
+/// Moves to the next row, going from the last row back to the first.
+pub(super) fn move_index_down_wrapping(selected: &mut usize, len: usize) {
+    let current = clamp_selected_index(*selected, len);
+    *selected = if current < last_index(len) {
+        current + 1
+    } else {
+        0
+    };
+}
+
+/// Moves to the previous row, going from the first row to the last.
+pub(super) fn move_index_up_wrapping(selected: &mut usize, len: usize) {
+    *selected = match clamp_selected_index(*selected, len) {
+        0 => last_index(len),
+        current => current - 1,
+    };
+}
+
 pub(super) fn scroll_list_down(scroll: &mut usize, height: usize, len: usize) {
     let max_scroll = len.saturating_sub(height);
     *scroll = scroll.saturating_add(1).min(max_scroll);

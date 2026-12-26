@@ -354,7 +354,7 @@ fn direct_attachment_message_action_opens_attachment_viewer() {
 }
 
 #[test]
-fn attachment_viewer_navigation_clamps_and_downloads_current_attachment() {
+fn attachment_viewer_navigation_wraps_and_downloads_current_attachment() {
     let mut state = state_with_messages(1);
     state.push_event(latest_history_loaded(
         Id::new(2),
@@ -372,10 +372,17 @@ fn attachment_viewer_navigation_clamps_and_downloads_current_attachment() {
         state
             .selected_attachment_viewer_item()
             .map(|item| item.index),
-        Some(1)
+        Some(2)
     );
 
     state.move_attachment_viewer_next();
+    assert_eq!(
+        state
+            .selected_attachment_viewer_item()
+            .map(|item| item.index),
+        Some(1)
+    );
+
     state.move_attachment_viewer_next();
     assert_eq!(
         state

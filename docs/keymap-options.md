@@ -114,6 +114,10 @@ and can remap those editing keys. With a key sequence hint open, the first bare
 `Esc` closes or cancels the active popup. `Ctrl+n` and `Ctrl+p` always move row
 selection down and up.
 
+In the Servers, Channels, and Members panes and in popup lists, moving the
+selection past either end wraps to the other end. The Messages pane, GIF results,
+half-page keys, and the mouse wheel stop at the ends instead.
+
 ## Directly assignable actions
 
 These action names can be assigned directly under `[keymap]`. Defaults
