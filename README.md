@@ -768,6 +768,7 @@ InsertNewline = { keys = ["<C-j>", "<S-enter>", "<C-enter>", "<A-enter>"] }
 Submit = "enter"
 Close = "esc"
 ClearInput = "<C-c>"
+RemoveLastAttachment = "<C-x>"
 TranslateComposer = "<C-t>"
 OpenGifPicker = "<C-g>"
 DeletePreviousChar = "backspace"

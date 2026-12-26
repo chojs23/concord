@@ -115,9 +115,9 @@ define_composer_actions! {
     RemoveLastAttachment => (
         aliases: [],
         action: ComposerAction::RemoveLastAttachment,
-        // `DeleteNextChar` owns the Delete key and falls back to removing an
-        // attachment when there is no text after the cursor.
-        defaults: vec![]
+        // `DeleteNextChar` owns the Delete key and removes an attachment only
+        // when there is no text after the cursor, so this key works anywhere.
+        defaults: vec![ctrl_chord('x')]
     ),
     TranslateComposer => (
         aliases: ["Translate"],

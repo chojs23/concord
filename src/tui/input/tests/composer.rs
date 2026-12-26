@@ -858,6 +858,28 @@ fn delete_keeps_attachments_while_text_follows_the_cursor() {
     remove_temp_upload_file(&path);
 }
 
+#[test]
+fn ctrl_x_removes_last_attachment_while_text_follows_the_cursor() {
+    let path = temp_upload_file("ctrl-x.txt", b"ctrl-x");
+    let mut state = state_with_channel_tree();
+    state.focus_pane(FocusPane::Channels);
+    handle_key(&mut state, key(KeyCode::Down));
+    handle_key(&mut state, key(KeyCode::Enter));
+    handle_key(&mut state, char_key('i'));
+    handle_key(&mut state, char_key('x'));
+    assert!(handle_paste(
+        &mut state,
+        path.to_str().expect("temp path is valid unicode"),
+    ));
+
+    handle_key(&mut state, key(KeyCode::Home));
+    handle_key(&mut state, ctrl_key('x'));
+
+    assert_eq!(state.composer_input(), "x");
+    assert_eq!(state.pending_composer_attachments().len(), 0);
+    remove_temp_upload_file(&path);
+}
+
 fn forum_attachment_count(state: &DashboardState) -> usize {
     state
         .forum_post_composer_view()

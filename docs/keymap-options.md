@@ -267,8 +267,8 @@ These action names can be assigned under `[keymap.composer]`. Configured keys
 replace that action's defaults. Any printable single character can be configured,
 but that key will run the composer action instead of inserting text.
 
-When there is no text after the cursor, `DeleteNextChar` removes the last pending
-attachment instead.
+`RemoveLastAttachment` works wherever the cursor is. When there is no text after
+the cursor, `DeleteNextChar` removes the last pending attachment too.
 
 `OpenFilePicker` requires `[composer] picker_cmd` in `config.toml`.
 
@@ -292,7 +292,7 @@ The GIF picker supports new messages and replies, not editing existing messages.
 | `Submit`               | `"enter"`                                          | Submit the composer.                        |
 | `Close`                | `"esc"`                                            | Close the composer.                         |
 | `ClearInput`           | `"<C-c>"`                                          | Clear the composer input.                   |
-| `RemoveLastAttachment` | None                                               | Remove the last pending attachment.         |
+| `RemoveLastAttachment` | `"<C-x>"`                                          | Remove the last pending attachment.         |
 | `TranslateComposer`    | `"<C-t>"`                                          | Translate or switch composer drafts.        |
 | `DeletePreviousChar`   | `"backspace"`                                      | Delete the previous character.              |
 | `DeletePreviousWord`   | `["<A-backspace>", "<C-backspace>", "<C-w>"]`      | Delete the word before the cursor.          |
