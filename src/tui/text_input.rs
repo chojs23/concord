@@ -15,6 +15,8 @@ pub(in crate::tui) struct TextInputState {
 pub(in crate::tui) enum TextEditAction {
     DeletePreviousChar,
     DeletePreviousWord,
+    DeleteNextChar,
+    DeleteNextWord,
     DeleteToLineStart,
     DeleteToLineEnd,
     MoveCursorUp,
@@ -92,6 +94,24 @@ impl TextInputState {
         self.replace_range(start..end, "")
     }
 
+    pub(in crate::tui) fn delete_next_grapheme(&mut self) -> bool {
+        let start = self.cursor_byte_index();
+        if start == self.value.len() {
+            return false;
+        }
+        let end = next_char_boundary(&self.value, start);
+        self.replace_range(start..end, "")
+    }
+
+    pub(in crate::tui) fn delete_next_word(&mut self) -> bool {
+        let start = self.cursor_byte_index();
+        if start == self.value.len() {
+            return false;
+        }
+        let end = next_word_boundary(&self.value, start);
+        self.replace_range(start..end, "")
+    }
+
     pub(in crate::tui) fn delete_to_line_start(&mut self) -> bool {
         let end = self.cursor_byte_index();
         let start = self.value[..end].rfind('\n').map_or(0, |index| index + 1);
@@ -116,6 +136,8 @@ impl TextInputState {
         match action {
             TextEditAction::DeletePreviousChar => self.delete_previous_grapheme(),
             TextEditAction::DeletePreviousWord => self.delete_previous_word(),
+            TextEditAction::DeleteNextChar => self.delete_next_grapheme(),
+            TextEditAction::DeleteNextWord => self.delete_next_word(),
             TextEditAction::DeleteToLineStart => self.delete_to_line_start(),
             TextEditAction::DeleteToLineEnd => self.delete_to_line_end(),
             TextEditAction::MoveCursorUp => {
@@ -207,6 +229,29 @@ mod tests {
 
         assert_eq!(input.value(), "가나");
         assert_eq!(input.cursor_byte_index(), "가".len());
+    }
+
+    #[test]
+    fn forward_delete_removes_next_grapheme_and_word() {
+        let mut input = TextInputState::default();
+        input.set_value("가🇰🇷나 hello  world".to_owned());
+        input.move_home();
+        input.move_right();
+
+        assert!(input.delete_next_grapheme());
+        assert_eq!(input.value(), "가나 hello  world");
+        assert_eq!(input.cursor_byte_index(), "가".len());
+
+        assert!(input.delete_next_word());
+        assert_eq!(input.value(), "가hello  world");
+        assert!(input.delete_next_word());
+        assert_eq!(input.value(), "가world");
+        assert_eq!(input.cursor_byte_index(), "가".len());
+
+        input.move_end();
+        assert!(!input.delete_next_grapheme());
+        assert!(!input.delete_next_word());
+        assert_eq!(input.value(), "가world");
     }
 
     #[test]

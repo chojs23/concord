@@ -363,6 +363,9 @@ impl DashboardState {
             };
             if changed {
                 popup.status = None;
+            } else if action == TextEditAction::DeleteNextChar {
+                // Delete removes an attachment when there is no text to delete.
+                self.pop_pending_forum_post_attachment();
             }
         }
     }

@@ -115,7 +115,9 @@ define_composer_actions! {
     RemoveLastAttachment => (
         aliases: [],
         action: ComposerAction::RemoveLastAttachment,
-        defaults: vec![key_chord(KeyCode::Delete)]
+        // `DeleteNextChar` owns the Delete key and removes an attachment only
+        // when there is no text after the cursor, so this key works anywhere.
+        defaults: vec![ctrl_chord('x')]
     ),
     TranslateComposer => (
         aliases: ["Translate"],
@@ -134,6 +136,19 @@ define_composer_actions! {
             modified_key_chord(KeyCode::Backspace, KeyModifiers::ALT),
             modified_key_chord(KeyCode::Backspace, KeyModifiers::CONTROL),
             ctrl_chord('w'),
+        ]
+    ),
+    DeleteNextChar => (
+        aliases: [],
+        action: ComposerAction::EditText(TextEditAction::DeleteNextChar),
+        defaults: vec![key_chord(KeyCode::Delete)]
+    ),
+    DeleteNextWord => (
+        aliases: [],
+        action: ComposerAction::EditText(TextEditAction::DeleteNextWord),
+        defaults: vec![
+            modified_key_chord(KeyCode::Delete, KeyModifiers::ALT),
+            modified_key_chord(KeyCode::Delete, KeyModifiers::CONTROL),
         ]
     ),
     DeleteToLineStart => (

@@ -164,6 +164,14 @@ fn handle_folder_settings_edit_key(
             state.delete_previous_folder_settings_word();
         }
         KeyCode::Backspace => state.pop_folder_settings_char(),
+        KeyCode::Delete
+            if key
+                .modifiers
+                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+        {
+            state.delete_next_folder_settings_word();
+        }
+        KeyCode::Delete => state.delete_next_folder_settings_char(),
         KeyCode::Left if key.modifiers.contains(KeyModifiers::CONTROL) => {
             state.move_folder_settings_cursor_word_left();
         }
@@ -224,6 +232,10 @@ fn handle_pane_filter_key(
         }
         Some(PaneFilterAction::DeleteChar) => {
             state.pop_pane_filter_char(focus);
+            Some(None)
+        }
+        Some(PaneFilterAction::DeleteNextChar) => {
+            state.delete_next_pane_filter_char(focus);
             Some(None)
         }
         Some(PaneFilterAction::MoveCursorLeft) => {

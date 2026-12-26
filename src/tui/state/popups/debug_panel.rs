@@ -94,6 +94,7 @@ impl DashboardState {
                 self.move_active_popup_up();
             }
             PaneFilterAction::DeleteChar => filter.pop_char(),
+            PaneFilterAction::DeleteNextChar => filter.delete_next_char(),
             PaneFilterAction::MoveCursorLeft => filter.cursor_left(),
             PaneFilterAction::MoveCursorRight => filter.cursor_right(),
             PaneFilterAction::MoveCursorHome => filter.cursor_home(),

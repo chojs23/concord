@@ -164,6 +164,15 @@ impl DashboardState {
         }
     }
 
+    pub fn delete_next_channel_switcher_char(&mut self) {
+        if let Some(switcher) = self.popups.channel_switcher_mut()
+            && switcher.query.delete_next_grapheme()
+        {
+            switcher.selection.select(0);
+            switcher.refresh_filtered_items();
+        }
+    }
+
     pub fn move_channel_switcher_query_cursor_left(&mut self) {
         if let Some(switcher) = self.popups.channel_switcher_mut() {
             switcher.query.move_left();

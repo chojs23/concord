@@ -111,6 +111,13 @@ impl DashboardState {
         }
     }
 
+    pub fn delete_next_pane_filter_char(&mut self, pane: FocusPane) {
+        if let Some(f) = self.pane_filter_mut(pane) {
+            f.delete_next_char();
+            self.reset_pane_filter_selection(pane);
+        }
+    }
+
     pub fn move_pane_filter_cursor_left(&mut self, pane: FocusPane) {
         if let Some(f) = self.pane_filter_mut(pane) {
             f.cursor_left();
@@ -235,6 +242,10 @@ impl PaneFilterState {
 
     pub(super) fn pop_char(&mut self) {
         self.query.delete_previous_grapheme();
+    }
+
+    pub(super) fn delete_next_char(&mut self) {
+        self.query.delete_next_grapheme();
     }
 
     pub(super) fn cursor_left(&mut self) {

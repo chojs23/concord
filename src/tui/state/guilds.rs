@@ -509,6 +509,20 @@ impl DashboardState {
         self.clear_folder_settings_color_error_if_editing_color();
     }
 
+    pub fn delete_next_folder_settings_char(&mut self) {
+        self.update_active_folder_settings_input(|input| {
+            input.delete_next_grapheme();
+        });
+        self.clear_folder_settings_color_error_if_editing_color();
+    }
+
+    pub fn delete_next_folder_settings_word(&mut self) {
+        self.update_active_folder_settings_input(|input| {
+            input.delete_next_word();
+        });
+        self.clear_folder_settings_color_error_if_editing_color();
+    }
+
     fn clear_folder_settings_color_error_if_editing_color(&mut self) {
         if let Some(settings) = self.navigation.guilds.folder_settings.as_mut()
             && matches!(settings.active_field, FolderSettingsField::Color)

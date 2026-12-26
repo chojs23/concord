@@ -308,6 +308,7 @@ pub(in crate::tui) enum ChannelSwitcherAction {
     MoveQueryCursorLeft,
     MoveQueryCursorRight,
     DeleteQueryChar,
+    DeleteNextQueryChar,
     InsertQueryChar(char),
 }
 
@@ -337,6 +338,7 @@ pub(in crate::tui) enum SearchPopupAction {
     MoveCursorLeft,
     MoveCursorRight,
     DeleteChar,
+    DeleteNextChar,
     InsertChar(char),
 }
 
@@ -381,6 +383,7 @@ pub(in crate::tui) enum PaneFilterAction {
     Close,
     Confirm,
     DeleteChar,
+    DeleteNextChar,
     MoveCursorLeft,
     MoveCursorRight,
     MoveCursorHome,

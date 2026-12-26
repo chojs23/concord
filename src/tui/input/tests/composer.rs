@@ -473,7 +473,7 @@ fn composer_cursor_edits_in_middle() {
     assert_eq!(state.composer_cursor_byte_index(), 2);
 
     handle_key(&mut state, key(KeyCode::Delete));
-    assert_eq!(state.composer_input(), "abcd");
+    assert_eq!(state.composer_input(), "abd");
     assert_eq!(state.composer_cursor_byte_index(), 2);
 
     handle_key(&mut state, key(KeyCode::Home));
@@ -481,7 +481,7 @@ fn composer_cursor_edits_in_middle() {
     handle_key(&mut state, key(KeyCode::End));
     handle_key(&mut state, char_key('!'));
 
-    assert_eq!(state.composer_input(), ">abcd!");
+    assert_eq!(state.composer_input(), ">abd!");
     assert_eq!(
         state.composer_cursor_byte_index(),
         state.composer_input().len()
@@ -518,6 +518,24 @@ fn modified_backspace_and_ctrl_w_delete_previous_composer_word() {
 
     assert_eq!(state.composer_input(), "hello brave ");
     assert_eq!(state.composer_cursor_byte_index(), "hello brave ".len());
+}
+
+#[test]
+fn modified_delete_removes_next_composer_word() {
+    for modifiers in [KeyModifiers::CONTROL, KeyModifiers::ALT] {
+        let mut state = state_with_channel_tree();
+        state.focus_pane(FocusPane::Channels);
+        handle_key(&mut state, key(KeyCode::Down));
+        handle_key(&mut state, key(KeyCode::Enter));
+        handle_key(&mut state, char_key('i'));
+
+        assert!(handle_paste(&mut state, "hello brave world"));
+        handle_key(&mut state, key(KeyCode::Home));
+        handle_key(&mut state, KeyEvent::new(KeyCode::Delete, modifiers));
+
+        assert_eq!(state.composer_input(), "brave world");
+        assert_eq!(state.composer_cursor_byte_index(), 0);
+    }
 }
 
 #[test]
@@ -814,6 +832,90 @@ fn delete_removes_last_pending_attachment() {
     );
     remove_temp_upload_file(&first);
     remove_temp_upload_file(&second);
+}
+
+#[test]
+fn delete_keeps_attachments_while_text_follows_the_cursor() {
+    let path = temp_upload_file("kept.txt", b"kept");
+    let mut state = state_with_channel_tree();
+    state.focus_pane(FocusPane::Channels);
+    handle_key(&mut state, key(KeyCode::Down));
+    handle_key(&mut state, key(KeyCode::Enter));
+    handle_key(&mut state, char_key('i'));
+    handle_key(&mut state, char_key('x'));
+    assert!(handle_paste(
+        &mut state,
+        path.to_str().expect("temp path is valid unicode"),
+    ));
+
+    handle_key(&mut state, key(KeyCode::Home));
+    handle_key(&mut state, key(KeyCode::Delete));
+    assert_eq!(state.composer_input(), "");
+    assert_eq!(state.pending_composer_attachments().len(), 1);
+
+    handle_key(&mut state, key(KeyCode::Delete));
+    assert_eq!(state.pending_composer_attachments().len(), 0);
+    remove_temp_upload_file(&path);
+}
+
+#[test]
+fn ctrl_x_removes_last_attachment_while_text_follows_the_cursor() {
+    let path = temp_upload_file("ctrl-x.txt", b"ctrl-x");
+    let mut state = state_with_channel_tree();
+    state.focus_pane(FocusPane::Channels);
+    handle_key(&mut state, key(KeyCode::Down));
+    handle_key(&mut state, key(KeyCode::Enter));
+    handle_key(&mut state, char_key('i'));
+    handle_key(&mut state, char_key('x'));
+    assert!(handle_paste(
+        &mut state,
+        path.to_str().expect("temp path is valid unicode"),
+    ));
+
+    handle_key(&mut state, key(KeyCode::Home));
+    handle_key(&mut state, ctrl_key('x'));
+
+    assert_eq!(state.composer_input(), "x");
+    assert_eq!(state.pending_composer_attachments().len(), 0);
+    remove_temp_upload_file(&path);
+}
+
+fn forum_attachment_count(state: &DashboardState) -> usize {
+    state
+        .forum_post_composer_view()
+        .expect("forum post modal")
+        .attachments
+        .len()
+}
+
+#[test]
+fn delete_in_forum_post_overlay_edits_text_before_removing_attachments() {
+    let path = temp_upload_file("forum.txt", b"forum");
+    let path_text = path.to_str().expect("temp path is valid unicode");
+    let mut state = state_with_forum_channel_posts();
+    handle_key(&mut state, char_key('i'));
+    handle_key(&mut state, key(KeyCode::Tab));
+    handle_key(&mut state, key(KeyCode::Enter));
+    handle_key(&mut state, char_key('x'));
+    assert!(handle_paste(&mut state, path_text));
+    assert!(handle_paste(&mut state, path_text));
+    assert_eq!(forum_attachment_count(&state), 2);
+
+    handle_key(&mut state, key(KeyCode::Home));
+    handle_key(&mut state, key(KeyCode::Delete));
+    assert_eq!(forum_attachment_count(&state), 2);
+
+    handle_key(&mut state, key(KeyCode::Delete));
+    assert_eq!(forum_attachment_count(&state), 1);
+
+    handle_key(&mut state, key(KeyCode::Enter));
+    let view = state.forum_post_composer_view().expect("forum post modal");
+    assert_eq!(view.editing_field, None);
+    assert_eq!(view.body, "");
+
+    handle_key(&mut state, key(KeyCode::Delete));
+    assert_eq!(forum_attachment_count(&state), 0);
+    remove_temp_upload_file(&path);
 }
 
 #[test]
