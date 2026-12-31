@@ -9,8 +9,9 @@ use crate::discord::{
 use crate::tui::fuzzy::{best_fuzzy_name_match_score, fuzzy_text_score};
 use crate::tui::keybindings::SelectionAction;
 use crate::tui::state::popups::{
-    ActiveModalPopupKind, ListEnd, ModalPopup, SelectablePopupState, SelectablePopupTarget,
+    ActiveModalPopupKind, ModalPopup, SelectablePopupState, SelectablePopupTarget,
 };
+use crate::tui::state::scroll::ListEnd;
 use crate::tui::text_input::TextInputState;
 use chrono::NaiveDate;
 
@@ -335,11 +336,11 @@ impl DashboardState {
     }
 
     pub fn move_search_result_down(&mut self) -> Option<AppCommand> {
-        self.step_search_result(SelectionAction::Next, ListEnd::Wrap)
+        self.step_search_result(SelectionAction::Next, self.key_list_end())
     }
 
     pub fn move_search_result_up(&mut self) {
-        self.step_search_result(SelectionAction::Previous, ListEnd::Wrap);
+        self.step_search_result(SelectionAction::Previous, self.key_list_end());
     }
 
     pub(super) fn step_search_result(

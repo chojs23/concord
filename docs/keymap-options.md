@@ -116,7 +116,9 @@ selection down and up.
 
 In the Servers, Channels, and Members panes and in popup lists, moving the
 selection past either end wraps to the other end. The Messages pane, GIF results,
-half-page keys, and the mouse wheel stop at the ends instead.
+half-page keys, and the mouse wheel stop at the ends instead. To stop at the ends
+everywhere, set `wrap_selection = false` under `[display]` in `config.toml`, or
+turn off "Wrap selection" in the display options.
 
 ## Directly assignable actions
 

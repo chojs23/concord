@@ -115,21 +115,21 @@ pub(super) fn move_index_up_by(selected: &mut usize, distance: usize) {
     *selected = selected.saturating_sub(distance);
 }
 
-/// Moves to the next row, going from the last row back to the first.
-pub(super) fn move_index_down_wrapping(selected: &mut usize, len: usize) {
-    let current = clamp_selected_index(*selected, len);
-    *selected = if current < last_index(len) {
-        current + 1
-    } else {
-        0
-    };
+/// What moving one row past either end of a list does.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ListEnd {
+    Wrap,
+    Stop,
 }
 
-/// Moves to the previous row, going from the first row to the last.
-pub(super) fn move_index_up_wrapping(selected: &mut usize, len: usize) {
-    *selected = match clamp_selected_index(*selected, len) {
-        0 => last_index(len),
-        current => current - 1,
+pub(super) fn step_index(selected: &mut usize, len: usize, action: SelectionAction, end: ListEnd) {
+    let current = clamp_selected_index(*selected, len);
+    let last = last_index(len);
+    *selected = match (action, end) {
+        (SelectionAction::Next, ListEnd::Wrap) if current == last => 0,
+        (SelectionAction::Next, _) => (current + 1).min(last),
+        (SelectionAction::Previous, ListEnd::Wrap) if current == 0 => last,
+        (SelectionAction::Previous, _) => current.saturating_sub(1),
     };
 }
 

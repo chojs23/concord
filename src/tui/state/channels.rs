@@ -24,14 +24,12 @@ use super::{
         FocusPane,
     },
     presentation::{is_direct_message_channel, sort_direct_message_channels},
-    scroll::{
-        clamp_selected_index, move_index_down_wrapping, move_index_up_wrapping,
-        toggle_collapsed_key,
-    },
+    scroll::{clamp_selected_index, step_index, toggle_collapsed_key},
 };
 use crate::discord::AppCommand;
 use crate::tui::{
     fuzzy::{FuzzyMatchQuality, FuzzyScore, fuzzy_name_match_score},
+    keybindings::SelectionAction,
     ui::thread_card,
 };
 
@@ -1115,17 +1113,10 @@ impl DashboardState {
         entries.get(selected).cloned()
     }
 
-    pub(super) fn move_channel_selection_down(&mut self) {
+    pub(super) fn step_channel_selection(&mut self, action: SelectionAction) {
         let mut selected = self.selected_channel();
-        move_index_down_wrapping(&mut selected, self.channel_pane_filtered_entries().len());
-        self.select_channel_entry_near(selected);
-        self.navigation.channels.list.keep_selection_visible();
-        self.clamp_channel_viewport();
-    }
-
-    pub(super) fn move_channel_selection_up(&mut self) {
-        let mut selected = self.selected_channel();
-        move_index_up_wrapping(&mut selected, self.channel_pane_filtered_entries().len());
+        let len = self.channel_pane_filtered_entries().len();
+        step_index(&mut selected, len, action, self.key_list_end());
         self.select_channel_entry_near(selected);
         self.navigation.channels.list.keep_selection_visible();
         self.clamp_channel_viewport();

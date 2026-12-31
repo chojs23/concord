@@ -10,7 +10,7 @@ use crate::discord::ids::{Id, marker::UserMarker};
 use crate::discord::{AppCommand, VoiceAudioSourceOptions, VoiceParticipantPlaybackSettings};
 use crate::tui::keybindings::KeyBindings;
 
-use super::{ActiveGuildScope, DashboardState, FocusPane, FolderKey};
+use super::{ActiveGuildScope, DashboardState, FocusPane, FolderKey, scroll::ListEnd};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DisplayOptionItem {
@@ -343,6 +343,16 @@ impl DashboardState {
 
     pub fn single_click_open(&self) -> bool {
         self.options.display_options.single_click_open
+    }
+
+    /// Where selection keys go at the ends of a list. The mouse wheel does not
+    /// use this, because it always stops.
+    pub(super) fn key_list_end(&self) -> ListEnd {
+        if self.options.display_options.wrap_selection {
+            ListEnd::Wrap
+        } else {
+            ListEnd::Stop
+        }
     }
 
     pub fn show_images(&self) -> bool {

@@ -8,14 +8,15 @@ use crate::discord::ids::{
 use unicode_width::UnicodeWidthStr;
 
 use super::scroll::{
-    clamp_list_viewport, clamp_selected_index, last_index, move_index_down, move_index_down_by,
-    move_index_down_wrapping, move_index_up, move_index_up_by, move_index_up_wrapping,
-    pane_content_height, scroll_list_down, scroll_list_up,
+    ListEnd, clamp_list_viewport, clamp_selected_index, last_index, move_index_down,
+    move_index_down_by, move_index_up, move_index_up_by, pane_content_height, scroll_list_down,
+    scroll_list_up, step_index,
 };
 use super::{
     ChannelPaneEntry, ChannelPaneRow, DashboardState, FocusPane, MemberGroup, MemberRow,
     MemberRows, PaneFilterState,
 };
+use crate::tui::keybindings::SelectionAction;
 use crate::tui::text_input::TextInputState;
 
 const MIN_PANE_WIDTH: u16 = 8;
@@ -172,13 +173,8 @@ impl PaneListState {
         );
     }
 
-    fn move_down(&mut self, len: usize) {
-        move_index_down_wrapping(&mut self.selected, len);
-        self.keep_selection_visible();
-    }
-
-    fn move_up(&mut self, len: usize) {
-        move_index_up_wrapping(&mut self.selected, len);
+    fn step(&mut self, len: usize, action: SelectionAction, end: ListEnd) {
+        step_index(&mut self.selected, len, action, end);
         self.keep_selection_visible();
     }
 
@@ -502,17 +498,20 @@ impl DashboardState {
         }
     }
 
+    fn step_guild_selection(&mut self, action: SelectionAction) {
+        let len = self.guild_pane_filtered_entries().len();
+        let end = self.key_list_end();
+        self.navigation.guilds.list.step(len, action, end);
+        self.clamp_guild_viewport();
+    }
+
     fn apply_guild_navigation(&mut self, action: FocusedNavigationAction) {
         match action {
             FocusedNavigationAction::MoveDown => {
-                let len = self.guild_pane_filtered_entries().len();
-                self.navigation.guilds.list.move_down(len);
-                self.clamp_guild_viewport();
+                self.step_guild_selection(SelectionAction::Next);
             }
             FocusedNavigationAction::MoveUp => {
-                let len = self.guild_pane_filtered_entries().len();
-                self.navigation.guilds.list.move_up(len);
-                self.clamp_guild_viewport();
+                self.step_guild_selection(SelectionAction::Previous);
             }
             FocusedNavigationAction::JumpTop => {
                 self.navigation.guilds.list.jump_top();
@@ -554,8 +553,10 @@ impl DashboardState {
 
     fn apply_channel_navigation(&mut self, action: FocusedNavigationAction) {
         match action {
-            FocusedNavigationAction::MoveDown => self.move_channel_selection_down(),
-            FocusedNavigationAction::MoveUp => self.move_channel_selection_up(),
+            FocusedNavigationAction::MoveDown => self.step_channel_selection(SelectionAction::Next),
+            FocusedNavigationAction::MoveUp => {
+                self.step_channel_selection(SelectionAction::Previous)
+            }
             FocusedNavigationAction::JumpTop => self.jump_channel_selection_top(),
             FocusedNavigationAction::JumpBottom => self.jump_channel_selection_bottom(),
             FocusedNavigationAction::HalfPageDown => {
@@ -635,17 +636,20 @@ impl DashboardState {
         }
     }
 
+    fn step_member_selection(&mut self, action: SelectionAction) {
+        let len = self.flattened_members().len();
+        let end = self.key_list_end();
+        self.navigation.members.list.step(len, action, end);
+        self.clamp_member_viewport();
+    }
+
     fn apply_member_navigation(&mut self, action: FocusedNavigationAction) {
         match action {
             FocusedNavigationAction::MoveDown => {
-                let len = self.flattened_members().len();
-                self.navigation.members.list.move_down(len);
-                self.clamp_member_viewport();
+                self.step_member_selection(SelectionAction::Next);
             }
             FocusedNavigationAction::MoveUp => {
-                let len = self.flattened_members().len();
-                self.navigation.members.list.move_up(len);
-                self.clamp_member_viewport();
+                self.step_member_selection(SelectionAction::Previous);
             }
             FocusedNavigationAction::JumpTop => {
                 self.navigation.members.list.jump_top();

@@ -1,6 +1,7 @@
 use super::{
     DashboardState,
-    popups::{ListEnd, ModalPopup, SelectablePopupState},
+    popups::{ModalPopup, SelectablePopupState},
+    scroll::ListEnd,
 };
 use crate::config::KlipyOptions;
 use crate::klipy::{Gif, GifPage, KlipyClient};
