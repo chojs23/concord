@@ -7,7 +7,7 @@ use crate::discord::{
 use super::super::{AttachmentViewerItem, DashboardState, FocusPane};
 use crate::tui::keybindings::SelectionAction;
 use crate::tui::state::popups::{
-    ActiveModalPopupKind, AttachmentViewerState, AttachmentViewerZoom, ListEnd, ModalPopup,
+    ActiveModalPopupKind, AttachmentViewerState, AttachmentViewerZoom, ModalPopup,
     SelectablePopupState,
 };
 
@@ -134,8 +134,9 @@ impl DashboardState {
             self.close_attachment_viewer();
             return;
         }
+        let end = self.key_list_end();
         if let Some(viewer) = self.popups.attachment_viewer_mut() {
-            viewer.selection.step(count, action, ListEnd::Wrap);
+            viewer.selection.step(count, action, end);
         }
     }
 

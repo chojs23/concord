@@ -477,6 +477,10 @@ hour_format_24 = true
 # Open servers and channels with a single left click instead of a double click.
 single_click_open = false
 
+# Move from the last row to the first, and back, with the row movement keys.
+# Set false to stop at the ends, so holding a key lands on the first or last row.
+wrap_selection = true
+
 [composer]
 # Send custom emoji your account cannot use directly as image links.
 emojis_as_links = false

@@ -515,9 +515,12 @@ fn state_with_own_message() -> DashboardState {
 }
 
 fn state_with_members(count: u64) -> DashboardState {
+    state_with_members_from_state(DashboardState::new(), count)
+}
+
+fn state_with_members_from_state(mut state: DashboardState, count: u64) -> DashboardState {
     let guild_id = Id::new(1);
     let channel_id = Id::new(2);
-    let mut state = DashboardState::new();
     let members = (1..=count)
         .map(|id| MemberInfo::test(Id::new(id), format!("member {id}")))
         .collect();

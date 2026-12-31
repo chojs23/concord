@@ -28,10 +28,11 @@ enum DisplayOption {
     HourFormat24,
     AnimatePreviews,
     SingleClickOpen,
+    WrapSelection,
 }
 
 impl DisplayOption {
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 13] = [
         Self::DisableImagePreview,
         Self::ShowAvatars,
         Self::ShowImages,
@@ -44,6 +45,7 @@ impl DisplayOption {
         Self::HourFormat24,
         Self::AnimatePreviews,
         Self::SingleClickOpen,
+        Self::WrapSelection,
     ];
 
     fn at(index: usize) -> Option<Self> {
@@ -362,6 +364,14 @@ impl DashboardState {
                 effective: options.single_click_open,
                 description: "Open servers and channels with one click instead of a double click.",
             },
+            DisplayOption::WrapSelection => DisplayOptionItem {
+                label: "Wrap selection",
+                enabled: options.wrap_selection,
+                value: None,
+                gauge: None,
+                effective: options.wrap_selection,
+                description: "Move past the end of a list to its other end instead of stopping.",
+            },
             DisplayOption::AnimatePreviews => DisplayOptionItem {
                 label: "Animate previews",
                 enabled: options.animate_previews != AnimatePreviews::Never,
@@ -623,6 +633,7 @@ impl DashboardState {
             DisplayOption::SingleClickOpen => {
                 options.single_click_open = !options.single_click_open
             }
+            DisplayOption::WrapSelection => options.wrap_selection = !options.wrap_selection,
             DisplayOption::AnimatePreviews => {
                 options.animate_previews = options.animate_previews.next()
             }

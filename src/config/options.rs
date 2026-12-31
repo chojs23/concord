@@ -35,6 +35,9 @@ pub struct DisplayOptions {
     pub hour_format_24: bool,
     /// Open servers and channels with one click instead of a double click.
     pub single_click_open: bool,
+    /// Selection keys go from the last row to the first and back. When off,
+    /// they stop at the ends.
+    pub wrap_selection: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
@@ -866,6 +869,7 @@ impl Default for DisplayOptions {
             circular_avatars: false,
             hour_format_24: true,
             single_click_open: false,
+            wrap_selection: true,
         }
     }
 }

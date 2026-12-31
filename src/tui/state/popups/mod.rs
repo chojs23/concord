@@ -44,10 +44,7 @@ use voice_participant_audio::{
     VOICE_PARTICIPANT_AUDIO_FIELD_COUNT, VoiceParticipantAudioPopupState,
 };
 
-use super::scroll::{
-    VerticalScrollState, clamp_list_scroll, move_index_down, move_index_down_wrapping,
-    move_index_up, move_index_up_wrapping,
-};
+use super::scroll::{ListEnd, VerticalScrollState, clamp_list_scroll, step_index};
 use super::{
     DashboardState, EmojiReactionItem, FocusPane, ForumPostComposerField, MessageUrlItem,
     PollVotePickerItem, ThreadEditField,
@@ -446,13 +443,6 @@ pub(super) enum ThreadActionMenuState {
     },
 }
 
-/// What moving one row past either end of a popup list does.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum ListEnd {
-    Wrap,
-    Stop,
-}
-
 /// Selectable list with the panes' scrolloff windowing. The UI builds a
 /// `SelectablePopupLayout` from the rows it actually renders, then synchronizes
 /// the item scroll and visible count here before input is handled.
@@ -482,16 +472,7 @@ impl SelectablePopupState {
     }
 
     pub(super) fn step(&mut self, len: usize, action: SelectionAction, end: ListEnd) {
-        match (action, end) {
-            (SelectionAction::Next, ListEnd::Wrap) => {
-                move_index_down_wrapping(&mut self.selected, len);
-            }
-            (SelectionAction::Next, ListEnd::Stop) => move_index_down(&mut self.selected, len),
-            (SelectionAction::Previous, ListEnd::Wrap) => {
-                move_index_up_wrapping(&mut self.selected, len);
-            }
-            (SelectionAction::Previous, ListEnd::Stop) => move_index_up(&mut self.selected),
-        }
+        step_index(&mut self.selected, len, action, end);
     }
 
     pub(super) fn set_layout(&mut self, scroll: usize, visible_items: usize, len: usize) {
@@ -2442,7 +2423,7 @@ impl DashboardState {
     }
 
     fn move_selectable_popup(&mut self, target: SelectablePopupTarget, action: SelectionAction) {
-        self.step_selectable_popup(target, action, ListEnd::Wrap);
+        self.step_selectable_popup(target, action, self.key_list_end());
     }
 
     fn step_selectable_popup(

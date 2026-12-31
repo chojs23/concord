@@ -799,3 +799,45 @@ fn selection_keys_wrap_in_server_channel_and_member_panes() {
     handle_key(&mut state, char_key('j'));
     assert_eq!(state.selected_channel(), 0);
 }
+
+#[test]
+fn selection_keys_stop_at_the_ends_when_wrapping_is_off() {
+    let no_wrap_state = || {
+        DashboardState::new_with_display_options(DisplayOptions {
+            wrap_selection: false,
+            ..DisplayOptions::default()
+        })
+    };
+    let hold = |state: &mut DashboardState, value: char| {
+        for _ in 0..30 {
+            handle_key(state, char_key(value));
+        }
+    };
+
+    let mut state = state_with_members_from_state(no_wrap_state(), 3);
+    let last_guild = state.guild_pane_filtered_entries().len() - 1;
+    state.focus_pane(FocusPane::Guilds);
+    hold(&mut state, 'j');
+    assert_eq!(state.selected_guild(), last_guild);
+    hold(&mut state, 'k');
+    assert_eq!(state.selected_guild(), 0);
+
+    state.focus_pane(FocusPane::Members);
+    hold(&mut state, 'j');
+    assert_eq!(state.selected_member(), 2);
+    hold(&mut state, 'k');
+    assert_eq!(state.selected_member(), 0);
+
+    state.open_options_popup();
+    hold(&mut state, 'j');
+    assert!(state.selected_option_index() > Some(1));
+    hold(&mut state, 'k');
+    assert_eq!(state.selected_option_index(), Some(0));
+
+    let mut state = state_with_channel_tree_from_state(no_wrap_state());
+    state.focus_pane(FocusPane::Channels);
+    hold(&mut state, 'j');
+    assert_eq!(state.selected_channel(), 2);
+    hold(&mut state, 'k');
+    assert_eq!(state.selected_channel(), 0);
+}
