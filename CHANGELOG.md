@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.8.3] - 2026-12-31
+
+### Features
+
+- _(tui)_ Add wrap_selection option to stop selection at list ends (#468) in [#468](https://github.com/chojs23/concord/pull/468) by @chojs23
+
 ## [2.8.2] - 2026-12-26
 
 ### Bug Fixes
