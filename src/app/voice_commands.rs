@@ -186,8 +186,9 @@ pub(super) async fn start_stream(
     scope: VoiceScope,
     channel_id: Id<ChannelMarker>,
     target: StreamCaptureTarget,
+    share_audio: bool,
 ) {
-    if let Err(message) = client.request_stream_start(scope, channel_id, target) {
+    if let Err(message) = client.request_stream_start(scope, channel_id, target, share_audio) {
         logging::error("stream", &message);
         // The TUI stages preparation before dispatch, so a synchronous failure must complete it.
         client
@@ -262,7 +263,7 @@ mod tests {
             title: "test capture".to_owned(),
         };
 
-        start_stream(client, scope, channel_id, target).await;
+        start_stream(client, scope, channel_id, target, true).await;
 
         assert!(matches!(
             effects

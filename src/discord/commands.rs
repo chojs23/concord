@@ -612,6 +612,7 @@ pub enum AppCommand {
         scope: VoiceScope,
         channel_id: Id<ChannelMarker>,
         target: crate::discord::StreamCaptureTarget,
+        share_audio: bool,
     },
     StopVoiceStream {
         scope: VoiceScope,

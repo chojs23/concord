@@ -72,11 +72,12 @@ enum VoiceOption {
     MicrophoneSensitivity,
     MicrophoneVolume,
     VoiceVolume,
+    ShareScreenAudio,
     ExportState,
 }
 
 impl VoiceOption {
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 13] = [
         Self::Muted,
         Self::Deafened,
         Self::InputSource,
@@ -88,6 +89,7 @@ impl VoiceOption {
         Self::MicrophoneSensitivity,
         Self::MicrophoneVolume,
         Self::VoiceVolume,
+        Self::ShareScreenAudio,
         Self::ExportState,
     ];
 
@@ -543,6 +545,14 @@ impl DashboardState {
                 effective: !voice.self_deaf,
                 description: "",
             },
+            VoiceOption::ShareScreenAudio => DisplayOptionItem {
+                label: "Share screen audio",
+                enabled: voice.share_screen_audio,
+                value: None,
+                gauge: None,
+                effective: true,
+                description: "Include system audio when sharing your screen.",
+            },
             VoiceOption::ExportState => DisplayOptionItem {
                 label: "Export voice state",
                 enabled: voice.export_state,
@@ -679,6 +689,11 @@ impl DashboardState {
                 self.mark_options_changed();
                 self.queue_current_voice_capture_permission_update();
             }
+            VoiceOption::ShareScreenAudio => {
+                self.options.voice_options.share_screen_audio =
+                    !self.options.voice_options.share_screen_audio;
+                self.mark_options_changed();
+            }
             VoiceOption::ExportState => {
                 self.options.voice_options.export_state = !self.options.voice_options.export_state;
                 self.mark_options_changed();
@@ -763,6 +778,7 @@ impl DashboardState {
             | VoiceOption::PushToTalk
             | VoiceOption::PushToTalkShortcut
             | VoiceOption::NoiseSuppression
+            | VoiceOption::ShareScreenAudio
             | VoiceOption::ExportState => {}
         }
     }
